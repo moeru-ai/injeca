@@ -239,8 +239,8 @@ importers:
         specifier: ^0.17.0
         version: 0.17.0
       animejs:
-        specifier: ^4.5.0
-        version: 4.5.0(@types/three@0.187.0)(three@0.187.0)
+        specifier: ^5.0.0
+        version: 5.0.0(@types/three@0.187.0)(three@0.187.0)
       error-stack-parser:
         specifier: ^2.1.4
         version: 2.1.4
@@ -1883,8 +1883,8 @@ packages:
   anchor-markdown-header@0.8.4:
     resolution: {integrity: sha512-20eMBMpts7k5rXAAj67geSqc/tsexHZOZJDWQD214YcDuNtyizDa7Q77sYa5rkao2FwsQP1WKRt2X6mphwmhbg==}
 
-  animejs@4.5.0:
-    resolution: {integrity: sha512-NQimYX+lz8WaXonGS9zVVoviCIAjONeJayxacUditaivYLqyXgGjFKjuyl0aUUhFKm5MriX9ty1TGovNzoJQWA==}
+  animejs@5.0.0:
+    resolution: {integrity: sha512-2TpH4YlpqUT9PKELB54R323vwtPrh0FXQywZEMy4vbCPnMGVrqbaoA26elR1YKRUDWnMktzmMOtp4pPDIo7AsA==}
     peerDependencies:
       '@types/three': '>=0.150.0'
       three: '>=0.150.0'
@@ -5052,7 +5052,7 @@ snapshots:
       emoji-regex: 10.6.0
       remove-markdown: 0.6.4
 
-  animejs@4.5.0(@types/three@0.187.0)(three@0.187.0):
+  animejs@5.0.0(@types/three@0.187.0)(three@0.187.0):
     optionalDependencies:
       '@types/three': 0.187.0
       three: 0.187.0
