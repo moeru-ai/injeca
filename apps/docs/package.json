@@ -16,7 +16,7 @@
     "@fontsource/maple-mono": "^5.3.0",
     "@fontsource/varela-round": "^5.3.0",
     "@proj-airi/font-lxgw-975yuan": "^0.17.0",
-    "animejs": "^4.5.0",
+    "animejs": "^5.0.0",
     "error-stack-parser": "^2.1.4",
     "injeca": "workspace:^",
     "nanoid": "^6.0.2",
