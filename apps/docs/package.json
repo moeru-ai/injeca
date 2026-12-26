@@ -12,9 +12,9 @@
     "typecheck": "vue-tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@fontsource-variable/dm-sans": "^5.3.0",
-    "@fontsource/maple-mono": "^5.3.0",
-    "@fontsource/varela-round": "^5.3.0",
+    "@fontsource-variable/dm-sans": "^6.0.0",
+    "@fontsource/maple-mono": "^6.0.0",
+    "@fontsource/varela-round": "^6.0.0",
     "@proj-airi/font-lxgw-975yuan": "^0.17.0",
     "animejs": "^4.5.0",
     "error-stack-parser": "^2.1.4",
