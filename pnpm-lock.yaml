@@ -227,14 +227,14 @@ importers:
   apps/docs:
     dependencies:
       '@fontsource-variable/dm-sans':
-        specifier: ^5.3.0
-        version: 5.3.0
+        specifier: ^6.0.2
+        version: 6.0.2
       '@fontsource/maple-mono':
-        specifier: ^5.3.0
-        version: 5.3.0
+        specifier: ^6.0.4
+        version: 6.0.4
       '@fontsource/varela-round':
-        specifier: ^5.3.0
-        version: 5.3.0
+        specifier: ^6.0.2
+        version: 6.0.2
       '@proj-airi/font-lxgw-975yuan':
         specifier: ^0.17.0
         version: 0.17.0
@@ -864,14 +864,14 @@ packages:
     peerDependencies:
       vue: '>=3.3.0'
 
-  '@fontsource-variable/dm-sans@5.3.0':
-    resolution: {integrity: sha512-BpUG5bqePiDFMBM4ZtLSlPdAIOM990uB1dlXzIf4aw21yQR7BmykedLXXXMqGWsR18aMLOsbWccwJNh3ztTQaA==}
+  '@fontsource-variable/dm-sans@6.0.2':
+    resolution: {integrity: sha512-YUmSt85eXsQp4d9QtHAVQcXWaPfL9YSSTeF2P1wIcBJZ6XbcczKXuif+/r8tW7IFpk7hgtbugrqCRNv5160fFA==}
 
-  '@fontsource/maple-mono@5.3.0':
-    resolution: {integrity: sha512-8N3FVDWphO/971tZIig9D558j9jf09fWYIXFjgv7DKJEvDjtgfATx1ScWHdTCsf+tufFS5M1bAa4AumVBKPhSQ==}
+  '@fontsource/maple-mono@6.0.4':
+    resolution: {integrity: sha512-QRew+ngScRrbivMF3h5sXe3ltB8x5TK6q7wbjQki/3LZifLDxZT0sMOCfjunvrRcnUUQqZmFP9eFfP+My2OnNQ==}
 
-  '@fontsource/varela-round@5.3.0':
-    resolution: {integrity: sha512-g+A+D+L4jFceYaD7NsejZNLDejU4sKdhqsKo6BqLO5X+YriSmPJtUe9RnP2o5kGo1/nSnrGUHvVL8N3t8Djatw==}
+  '@fontsource/varela-round@6.0.2':
+    resolution: {integrity: sha512-TpQnNk7QCq50XTA+y0tskaaxRSLpU+TOen9O+Hmt+GYDpjVnStBNVE491ekjt7D7S1iSOOoDPuoBwSuEnLSp3w==}
 
   '@guiiai/logg@1.2.5':
     resolution: {integrity: sha512-pRj8kFQp/0G1m6ASYeTCaGF0jxwzHeZPemJHq8FWnAsAb/5yILhErIXYwStaTgd9yUqkJzIyi5jIMX+YIAlv5Q==}
@@ -4172,11 +4172,11 @@ snapshots:
       '@floating-ui/utils': 0.2.12
       vue: 3.5.45(typescript@6.0.3)
 
-  '@fontsource-variable/dm-sans@5.3.0': {}
+  '@fontsource-variable/dm-sans@6.0.2': {}
 
-  '@fontsource/maple-mono@5.3.0': {}
+  '@fontsource/maple-mono@6.0.4': {}
 
-  '@fontsource/varela-round@5.3.0': {}
+  '@fontsource/varela-round@6.0.2': {}
 
   '@guiiai/logg@1.2.5':
     dependencies:
