@@ -108,7 +108,9 @@ describe('make-before-break rebuild', () => {
     const events: string[] = []
     const tts = provide(app, 'tts', () => 'tts')
     provide(app, 'speech', {
-      dependsOn: { tts: optional(tts) },
+      dependsOn: {
+        tts: optional(tts),
+      },
       build: ({ dependsOn, on }) => {
         events.push(`build ${dependsOn.tts?.value ?? 'none'}`)
         on('stop', () => void events.push(`stop ${dependsOn.tts?.value ?? 'none'}`))
@@ -144,7 +146,12 @@ describe('make-before-break rebuild', () => {
     await drained(app)
     expect(events).toEqual(['stop 1'])
     expect(stateOf(app, 'middle').phase).toBe('failed')
-    expect(graph(app).explain('middle').blockers).toEqual([{ kind: 'failed', error: new Error('cannot build for 2') }])
+    expect(graph(app).explain('middle').blockers).toEqual([
+      {
+        kind: 'failed',
+        error: new Error('cannot build for 2'),
+      },
+    ])
   })
 
   it('keeps stop-then-run for an invocation', async () => {
@@ -166,8 +173,13 @@ describe('make-before-break rebuild', () => {
   })
 
   it('rebuilds a consumer unit of a per-container registration make-before-break', async () => {
-    const root = createTestContainer({ owner: { kind: 'host' } })
-    const a = createTestContainer({ parent: root, owner: { kind: 'extension', id: 'a' } })
+    const root = createTestContainer({
+      owner: { kind: 'host' },
+    })
+    const a = createTestContainer({
+      parent: root,
+      owner: { kind: 'extension', id: 'a' },
+    })
     const events: string[] = []
     const leaf = provide(root, 'leaf', () => 1)
     provide(root, 'client', {
@@ -218,9 +230,15 @@ describe('make-before-break rebuild', () => {
     await leaf.replace(() => 2)
     await drained(app)
     expect(events).toEqual(['build 1', 'build 2'])
-    expect(graph(app).explain('middle')).toMatchObject({ phase: 'running', replacement: { phase: 'starting' } })
+    expect(graph(app).explain('middle')).toMatchObject({
+      phase: 'running',
+      replacement: { phase: 'starting' },
+    })
 
-    await expect(middle.replace({ dependsOn: { leaf }, build: ({ dependsOn }) => `replaced ${dependsOn.leaf}` })).resolves.toBe(true)
+    await expect(middle.replace({
+      dependsOn: { leaf },
+      build: ({ dependsOn }) => `replaced ${dependsOn.leaf}`,
+    })).resolves.toBe(true)
     release()
     await drained(app)
     expect(stateOf(app, 'middle').phase).toBe('running')
@@ -229,10 +247,19 @@ describe('make-before-break rebuild', () => {
   })
 
   it('moves the watch demand of a consumer unit to its rebuild successor', async () => {
-    const root = createTestContainer({ owner: { kind: 'host' } })
-    const a = createTestContainer({ parent: root, owner: { kind: 'extension', id: 'a' } })
+    const root = createTestContainer({
+      owner: { kind: 'host' },
+    })
+    const a = createTestContainer({
+      parent: root,
+      owner: { kind: 'extension', id: 'a' },
+    })
     const leaf = provide(root, 'leaf', () => 1)
-    provide(root, 'client', { instances: 'per-container', dependsOn: { leaf }, build: ({ dependsOn }) => dependsOn.leaf })
+    provide(root, 'client', {
+      instances: 'per-container',
+      dependsOn: { leaf },
+      build: ({ dependsOn }) => dependsOn.leaf,
+    })
     // Neither container is started. Only the watch demands the consumer unit of `a`.
     const phases: string[] = []
     const stopWatch = watch(a, 'client', state => void phases.push(state.phase ?? 'missing'))

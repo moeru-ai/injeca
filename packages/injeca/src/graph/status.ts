@@ -75,11 +75,17 @@ export function createEffectiveStatus(input: EffectiveStatusInput): () => Status
         continue
 
       const dependency = resolution.provider.signals.effective()
-      if (dependency && worseThan(dependency.status, result.status))
-        result = { status: dependency.status, cause: causeOf(resolution.provider, dependency) }
+      if (dependency && worseThan(dependency.status, result.status)) {
+        result = {
+          status: dependency.status,
+          cause: causeOf(resolution.provider, dependency),
+        }
+      }
     }
 
-    return previous && sameStatus(previous, result) ? previous : result
+    return previous && sameStatus(previous, result)
+      ? previous
+      : result
   })
 }
 

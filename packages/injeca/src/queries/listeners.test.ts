@@ -8,8 +8,13 @@ const gateKey = { id: 'airi.harness.gate' }
 
 describe('listener registry', () => {
   it('stores listeners with their owner and metadata, in registration order, across child containers', () => {
-    const root = createTestContainer({ owner: { kind: 'host' } })
-    const plugin = createTestContainer({ parent: root, owner: { kind: 'plugin', id: 'a' } })
+    const root = createTestContainer({
+      owner: { kind: 'host' },
+    })
+    const plugin = createTestContainer({
+      parent: root,
+      owner: { kind: 'plugin', id: 'a' },
+    })
     const first = vi.fn()
     const second = vi.fn()
     listen(plugin, gateKey, first, { priority: 10 })
@@ -18,8 +23,16 @@ describe('listener registry', () => {
 
     const entries = listeners<typeof first>(root, { id: 'airi.harness.gate' })
     expect(entries).toEqual([
-      { handler: first, owner: { kind: 'plugin', id: 'a' }, metadata: { priority: 10 } },
-      { handler: second, owner: { kind: 'host' }, metadata: {} },
+      {
+        handler: first,
+        owner: { kind: 'plugin', id: 'a' },
+        metadata: { priority: 10 },
+      },
+      {
+        handler: second,
+        owner: { kind: 'host' },
+        metadata: {},
+      },
     ])
     expect(Object.isFrozen(entries[0]!.metadata)).toBe(true)
     expect(listeners(plugin, gateKey)).toHaveLength(1)

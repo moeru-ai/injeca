@@ -18,7 +18,12 @@ export interface ProposedChange {
   readonly renewed: ReadonlySet<UnitNode>
 }
 
-const livePhases: ReadonlySet<string> = new Set(['building', 'starting', 'retrying', 'running'])
+const livePhases: ReadonlySet<string> = new Set([
+  'building',
+  'starting',
+  'retrying',
+  'running',
+])
 
 /** A unit with an instance that a change can stop or rebuild. A new unit that waits for its swap does not count. */
 function isLive(unit: UnitNode): boolean {
@@ -35,7 +40,10 @@ function rootOf(container: ContainerNode): ContainerNode {
 
 /** The units of a per-container registration, with the registration. */
 function withConsumers(unit: UnitNode): UnitNode[] {
-  return [unit, ...unit.signals.consumers().values()]
+  return [
+    unit,
+    ...unit.signals.consumers().values(),
+  ]
 }
 
 /** Lists the units that leave when `container` and its descendants are disposed. */

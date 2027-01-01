@@ -60,11 +60,16 @@ function highlightedSamples(): Plugin {
           line.map(token => ({ color: token.color, content: token.content, fontStyle: token.fontStyle })),
         ),
       ]))
-      return `export default ${JSON.stringify({ dark: highlight('dark'), light: highlight('light') })}`
+      return `export default ${JSON.stringify({
+        dark: highlight('dark'),
+        light: highlight('light'),
+      })}`
     },
     name: 'highlighted-samples',
     resolveId(id) {
-      return id === HIGHLIGHTED ? `\0${HIGHLIGHTED}` : undefined
+      return id === HIGHLIGHTED
+        ? `\0${HIGHLIGHTED}`
+        : undefined
     },
   }
 }
@@ -76,17 +81,27 @@ function icons(): Plugin {
       if (id !== `\0${ICONS}`)
         return
       const bodies = Object.fromEntries(ICON_NAMES.map((name) => {
-        const [set, icon] = name.startsWith('devicon:') ? [devicon, name.slice('devicon:'.length)] : [mingcute, name]
+        const [set, icon] = name.startsWith('devicon:')
+          ? [
+              devicon,
+              name.slice('devicon:'.length),
+            ]
+          : [mingcute, name]
         const found = set.icons[icon]
         if (!found)
           throw new Error(`${set.prefix} has no icon ${icon}.`)
-        return [name, { body: found.body, size: found.width ?? set.width ?? 24 }]
+        return [
+          name,
+          { body: found.body, size: found.width ?? set.width ?? 24 },
+        ]
       }))
       return `export default ${JSON.stringify(bodies)}`
     },
     name: 'icons',
     resolveId(id) {
-      return id === ICONS ? `\0${ICONS}` : undefined
+      return id === ICONS
+        ? `\0${ICONS}`
+        : undefined
     },
   }
 }
@@ -95,7 +110,13 @@ function icons(): Plugin {
 function palette(): Plugin {
   return {
     name: 'palette',
-    transformIndexHtml: () => [{ children: paletteCss(), injectTo: 'head', tag: 'style' }],
+    transformIndexHtml: () => [
+      {
+        children: paletteCss(),
+        injectTo: 'head',
+        tag: 'style',
+      },
+    ],
   }
 }
 

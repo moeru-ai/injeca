@@ -51,7 +51,14 @@ export function createHookContext<H extends UnitHook, D = undefined>(hook: H, op
     attempt,
     previous: options.previous,
     signal: options.signal ?? new AbortController().signal,
-    ...(dependencyHook ? { dependsOn: Object.freeze({ ...options.dependsOn }), changes: Object.freeze([...(options.changes ?? [])]) } : {}),
+    ...(dependencyHook
+      ? {
+          dependsOn: Object.freeze({ ...options.dependsOn }),
+          changes: Object.freeze([
+            ...(options.changes ?? []),
+          ]),
+        }
+      : {}),
   })
   runs.set(context, run)
 

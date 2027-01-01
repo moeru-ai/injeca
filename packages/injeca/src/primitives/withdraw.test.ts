@@ -20,7 +20,13 @@ describe('withdraw with a signal', () => {
     const reason = new Error('The user closed the settings page.')
     controller.abort(reason)
     await expect(withdrawal).rejects.toBe(reason)
-    expect(records).toContainEqual(expect.objectContaining({ type: 'wait-aborted', call: 'withdraw', key: 'airi.llm', phase: 'stopping', abortReason: reason }))
+    expect(records).toContainEqual(expect.objectContaining({
+      type: 'wait-aborted',
+      call: 'withdraw',
+      key: 'airi.llm',
+      phase: 'stopping',
+      abortReason: reason,
+    }))
 
     gate.resolve()
     await drained(app)
@@ -34,10 +40,14 @@ describe('withdraw with a signal', () => {
     await start(app)
 
     const reason = new Error('aborted')
-    await expect(llm.withdraw({ signal: AbortSignal.abort(reason) })).rejects.toBe(reason)
+    await expect(llm.withdraw({
+      signal: AbortSignal.abort(reason),
+    })).rejects.toBe(reason)
     await drained(app)
     expect(records).toContainEqual(expect.objectContaining({ type: 'phase', key: 'airi.llm', to: 'withdrawn' }))
-    await expect(llm.withdraw({ signal: AbortSignal.abort(reason) })).resolves.toBe(false)
+    await expect(llm.withdraw({
+      signal: AbortSignal.abort(reason),
+    })).resolves.toBe(false)
   })
 
   it('rejects an invalid signal, and takes a signal for an invocation', async () => {
@@ -92,7 +102,9 @@ describe('a re-entrant withdraw', () => {
     await start(app)
 
     await expect(stop(app)).resolves.toBeUndefined()
-    expect(warnings).toEqual([expect.stringContaining('The cleanup of \'voice.speech\' in {} called withdraw() of \'airi.llm\'')])
+    expect(warnings).toEqual([
+      expect.stringContaining('The cleanup of \'voice.speech\' in {} called withdraw() of \'airi.llm\''),
+    ])
   })
 
   it('resolves at once from the synchronous part of a cleanup', async () => {
@@ -109,7 +121,9 @@ describe('a re-entrant withdraw', () => {
 
     await stop(app)
     await expect(inner).resolves.toBe(true)
-    expect(warnings).toEqual([expect.stringContaining('called withdraw()')])
+    expect(warnings).toEqual([
+      expect.stringContaining('called withdraw()'),
+    ])
   })
 
   it('waits for a signal of a unit that the withdrawal does not wait for', async () => {
@@ -147,8 +161,15 @@ describe('a stop hook that withdraws its parent-visible units, then disposes its
   it('withdraws the parent-visible unit, and the stop and the disposal resolve', async () => {
     const { logger, warnings } = warningLogger()
     const app = createTestContainer({ logger })
-    const plugin = createTestContainer({ parent: app, owner: { plugin: 'weather' }, logger })
-    const tool = provide(plugin, 'plugin.tool', { visibility: 'parent', build: () => 'tool' })
+    const plugin = createTestContainer({
+      parent: app,
+      owner: { plugin: 'weather' },
+      logger,
+    })
+    const tool = provide(plugin, 'plugin.tool', {
+      visibility: 'parent',
+      build: () => 'tool',
+    })
     let host: Promise<void> | undefined
     provide(plugin, 'plugin.host', ({ on }) => {
       on('stop', async ({ signal }) => {
@@ -167,6 +188,8 @@ describe('a stop hook that withdraws its parent-visible units, then disposes its
     await expect(host).resolves.toBeUndefined()
     await expect(dispose(plugin)).resolves.toBeUndefined()
     expect(phaseOf(app, 'plugin.tool')).toBeUndefined()
-    expect(warnings).toEqual([expect.stringContaining('called dispose() of {"plugin":"weather"}')])
+    expect(warnings).toEqual([
+      expect.stringContaining('called dispose() of {"plugin":"weather"}'),
+    ])
   })
 })

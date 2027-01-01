@@ -17,7 +17,9 @@ export function registerNode(container: Container, node: ContainerNode): void {
 
 /** Returns the internal node of a container from `createContainer`. */
 export function nodeOf(container: Container): ContainerNode {
-  const node = typeof container === 'object' && container !== null ? nodes.get(container) : undefined
+  const node = typeof container === 'object' && container !== null
+    ? nodes.get(container)
+    : undefined
   if (!node)
     throw new InvalidArgumentError('The value is not a container from createContainer.')
 
@@ -42,7 +44,10 @@ export function affectedContainers(container: ContainerNode): ContainerNode[] {
 
 /** Lists `container` and all its descendants. */
 export function subtreeOf(container: ContainerNode): ContainerNode[] {
-  return [container, ...[...container.children].flatMap(subtreeOf)]
+  return [
+    container,
+    ...[...container.children].flatMap(subtreeOf),
+  ]
 }
 
 /**
@@ -59,7 +64,10 @@ function addToParent(unit: UnitNode): void {
   if (current.includes(unit))
     return
 
-  units(Object.freeze([...current.filter(other => other.container !== unit.container), unit].sort((a, b) => a.container.seq - b.container.seq)))
+  units(Object.freeze([
+    ...current.filter(other => other.container !== unit.container),
+    unit,
+  ].sort((a, b) => a.container.seq - b.container.seq)))
 }
 
 function removeFromParent(unit: UnitNode): void {
@@ -81,8 +89,12 @@ export function publishUnit(unit: UnitNode): void {
   const { template } = unit
   if (template) {
     const consumers = template.signals.consumers()
-    if (consumers.get(unit.container) !== unit)
-      template.signals.consumers(new Map([...consumers, [unit.container, unit]]))
+    if (consumers.get(unit.container) !== unit) {
+      template.signals.consumers(new Map([
+        ...consumers,
+        [unit.container, unit],
+      ]))
+    }
     return
   }
 

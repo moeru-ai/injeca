@@ -8,7 +8,12 @@ import { sameStatus } from '../graph/status'
 import { untracked } from '../helpers/signals'
 import { withoutUndefined } from '../helpers/without-undefined'
 
-const unitHooks: ReadonlySet<string> = new Set<UnitHook>(['start', 'stop', 'dependency-change', 'dependency-status-change'])
+const unitHooks: ReadonlySet<string> = new Set<UnitHook>([
+  'start',
+  'stop',
+  'dependency-change',
+  'dependency-status-change',
+])
 const statuses: ReadonlySet<string> = new Set<UnitStatus>(['ready', 'degraded', 'unavailable'])
 
 /** A cause chain longer than this is cut. It protects against a cyclic cause object. */
@@ -51,7 +56,13 @@ function readCause(value: unknown, depth = 0): StatusCause | undefined {
   let fields: { key: unknown, owner: unknown, status: unknown, reason: unknown, cause: unknown }
   try {
     const source = value as Record<string, unknown>
-    fields = { key: source.key, owner: source.owner, status: source.status, reason: source.reason, cause: source.cause }
+    fields = {
+      key: source.key,
+      owner: source.owner,
+      status: source.status,
+      reason: source.reason,
+      cause: source.cause,
+    }
   }
   catch (error) {
     throw new InvalidArgumentError('Cannot read the status cause.', { cause: error })
@@ -73,8 +84,12 @@ function readCause(value: unknown, depth = 0): StatusCause | undefined {
 /** Reads the arguments of `setStatus` once. */
 function readOwnStatus(unit: UnitNode, status: unknown, reasonOrOptions: unknown): StatusValue {
   const checked = readStatusValue(status, `The status of '${unit.name}'`)
-  if (reasonOrOptions === undefined || typeof reasonOrOptions === 'string')
-    return Object.freeze({ status: checked, ...withoutUndefined({ reason: reasonOrOptions }) })
+  if (reasonOrOptions === undefined || typeof reasonOrOptions === 'string') {
+    return Object.freeze({
+      status: checked,
+      ...withoutUndefined({ reason: reasonOrOptions }),
+    })
+  }
   if (typeof reasonOrOptions !== 'object' || reasonOrOptions === null)
     throw new InvalidArgumentError(`The second argument of setStatus for '${unit.name}' must be a string or an object.`)
 
@@ -103,7 +118,9 @@ export function createBuildContext(unit: UnitNode, instance: InstanceNode): RawB
     const binding = instance.bindings.get(edge.name)
     const state = instance.handled.get(edge.name)
     dependsOn[edge.name] = edge.optional
-      ? (binding && state ? Object.freeze({ value: binding.value, status: state.status }) : undefined)
+      ? (binding && state
+          ? Object.freeze({ value: binding.value, status: state.status })
+          : undefined)
       : binding?.value
   }
 

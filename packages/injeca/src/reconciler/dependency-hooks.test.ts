@@ -42,11 +42,19 @@ describe('dependency-change', () => {
     await drained(app)
 
     expect(builds).toHaveBeenCalledTimes(1)
-    expect(calls).toEqual([{
-      value: 'airi.llm.local',
-      attempt: 1,
-      changes: [{ key: 'llm', from: { provider: 'airi.llm.remote', instanceId: remoteId, status: 'ready' }, to: { provider: 'airi.llm.local', instanceId: localId, status: 'ready' } }],
-    }])
+    expect(calls).toEqual([
+      {
+        value: 'airi.llm.local',
+        attempt: 1,
+        changes: [
+          {
+            key: 'llm',
+            from: { provider: 'airi.llm.remote', instanceId: remoteId, status: 'ready' },
+            to: { provider: 'airi.llm.local', instanceId: localId, status: 'ready' },
+          },
+        ],
+      },
+    ])
 
     // Nothing holds the old instance now, so its withdrawal does not wait for 'voice.speech'.
     await remote.registration.withdraw()
@@ -58,7 +66,10 @@ describe('dependency-change', () => {
   it('rebuilds for a replaced required dependency without a handler, and when a handler returns undefined', async () => {
     const { app, remote, llm } = fallbackPair()
     const seen: unknown[] = []
-    provide(app, 'plain', { dependsOn: { llm }, build: ({ dependsOn }) => seen.push(`plain:${String(dependsOn.llm)}`) })
+    provide(app, 'plain', {
+      dependsOn: { llm },
+      build: ({ dependsOn }) => seen.push(`plain:${String(dependsOn.llm)}`),
+    })
     provide(app, 'undecided', {
       dependsOn: { llm },
       build: ({ dependsOn, on }) => {
@@ -70,7 +81,12 @@ describe('dependency-change', () => {
 
     remote.setStatus('unavailable')
     await drained(app)
-    expect(seen.sort()).toEqual(['plain:airi.llm.local', 'plain:airi.llm.remote', 'undecided:airi.llm.local', 'undecided:airi.llm.remote'])
+    expect(seen.sort()).toEqual([
+      'plain:airi.llm.local',
+      'plain:airi.llm.remote',
+      'undecided:airi.llm.local',
+      'undecided:airi.llm.remote',
+    ])
   })
 
   it('stops for a withdrawn required dependency, gives the handler a notice only, and records its decision as ignored', async () => {
@@ -96,10 +112,22 @@ describe('dependency-change', () => {
     await llm.withdraw()
     expect(notices).toHaveLength(1)
     expect(notices[0]!.value).toBe('llm')
-    expect(notices[0]!.changes).toEqual([{ key: 'llm', from: expect.objectContaining({ provider: 'airi.llm' }), to: undefined }])
+    expect(notices[0]!.changes).toEqual([
+      {
+        key: 'llm',
+        from: expect.objectContaining({ provider: 'airi.llm' }),
+        to: undefined,
+      },
+    ])
     expect(stopHook).toHaveBeenCalledTimes(1)
     expect(stateOf(app, 'voice.speech').phase).toBe('pending')
-    expect(records).toContainEqual(expect.objectContaining({ type: 'decision', key: 'voice.speech', hook: 'dependency-change', decision: 'handled', ignored: true }))
+    expect(records).toContainEqual(expect.objectContaining({
+      type: 'decision',
+      key: 'voice.speech',
+      hook: 'dependency-change',
+      decision: 'handled',
+      ignored: true,
+    }))
   })
 
   it('calls the handler when an optional dependency appears, is replaced, and disappears, and passes the previous decision', async () => {
@@ -109,7 +137,9 @@ describe('dependency-change', () => {
     const calls: { tts: unknown, previous: string | undefined }[] = []
 
     provide(child, 'voice.speech', {
-      dependsOn: { tts: optional('airi.tts') },
+      dependsOn: {
+        tts: optional('airi.tts'),
+      },
       build: ({ on }) => {
         builds()
         on('dependency-change', ({ dependsOn, decide, previous }) => {
@@ -198,10 +228,18 @@ describe('dependency-status-change', () => {
     await drained(app)
 
     expect(builds).toHaveBeenCalledTimes(1)
-    expect(calls).toEqual([{
-      status: 'degraded',
-      changes: [{ key: 'llm', from: { provider: 'airi.llm', instanceId: llmId, status: 'ready' }, to: { provider: 'airi.llm', instanceId: llmId, status: 'degraded' } }],
-    }])
+    expect(calls).toEqual([
+      {
+        status: 'degraded',
+        changes: [
+          {
+            key: 'llm',
+            from: { provider: 'airi.llm', instanceId: llmId, status: 'ready' },
+            to: { provider: 'airi.llm', instanceId: llmId, status: 'degraded' },
+          },
+        ],
+      },
+    ])
   })
 
   it('rebuilds for decide.rebuild', async () => {
@@ -265,7 +303,12 @@ describe('dependency-status-change', () => {
     llm.setStatus('degraded')
     await drained(app)
     expect(stateOf(app, 'second').phase).toBe('failed')
-    expect(records).toContainEqual(expect.objectContaining({ type: 'phase', key: 'second', to: 'failed', decision: 'fail' }))
+    expect(records).toContainEqual(expect.objectContaining({
+      type: 'phase',
+      key: 'second',
+      to: 'failed',
+      decision: 'fail',
+    }))
     expect(records).toContainEqual(expect.objectContaining({ type: 'decision', key: 'second', decision: 'fail' }))
 
     const withdrawal = llm.registration.withdraw()
@@ -275,7 +318,13 @@ describe('dependency-status-change', () => {
     thirdHookGate.resolve()
     await withdrawal
     expect(builds).toHaveBeenCalledTimes(1)
-    expect(records).toContainEqual(expect.objectContaining({ type: 'decision', key: 'third', hook: 'dependency-status-change', decision: 'rebuild', ignored: true }))
+    expect(records).toContainEqual(expect.objectContaining({
+      type: 'decision',
+      key: 'third',
+      hook: 'dependency-status-change',
+      decision: 'rebuild',
+      ignored: true,
+    }))
   })
 
   it('takes the default for a plain object from a dependency hook', async () => {
@@ -310,7 +359,9 @@ describe('firstAvailable', () => {
     const moves: { provider: string | undefined, changes: readonly DependencyChange[] }[] = []
 
     provide(app, 'voice.chat', {
-      dependsOn: { llm: firstAvailable(remote.registration, local.registration) },
+      dependsOn: {
+        llm: firstAvailable(remote.registration, local.registration),
+      },
       build: ({ dependsOn, on }) => {
         builds.push(dependsOn.llm)
         on('dependency-change', ({ dependsOn, changes, decide }) => {
@@ -320,14 +371,25 @@ describe('firstAvailable', () => {
         return 'chat'
       },
     })
-    provide(app, 'voice.summary', { dependsOn: { llm: firstAvailable('airi.llm.remote', 'airi.llm.local') }, build: ({ dependsOn }) => builds.push(`summary:${String(dependsOn.llm)}`) })
+    provide(app, 'voice.summary', {
+      dependsOn: {
+        llm: firstAvailable('airi.llm.remote', 'airi.llm.local'),
+      },
+      build: ({ dependsOn }) => builds.push(`summary:${String(dependsOn.llm)}`),
+    })
     await start(app)
     expect(builds).toEqual(['airi.llm.remote', 'summary:airi.llm.remote'])
 
     remote.setStatus('unavailable')
     await drained(app)
     expect(moves.map(move => move.provider)).toEqual(['airi.llm.local'])
-    expect(moves[0]!.changes).toEqual([{ key: 'llm', from: expect.objectContaining({ provider: 'airi.llm.remote', status: 'ready' }), to: expect.objectContaining({ provider: 'airi.llm.local' }) }])
+    expect(moves[0]!.changes).toEqual([
+      {
+        key: 'llm',
+        from: expect.objectContaining({ provider: 'airi.llm.remote', status: 'ready' }),
+        to: expect.objectContaining({ provider: 'airi.llm.local' }),
+      },
+    ])
     // The selection change is an identity change. Without a handler, the unit rebuilds.
     expect(builds).toEqual(['airi.llm.remote', 'summary:airi.llm.remote', 'summary:airi.llm.local'])
     expect(stateOf(app, 'voice.chat').status).toBe('ready')
@@ -341,8 +403,18 @@ describe('firstAvailable', () => {
   it('keeps a required fallback pending when no provider is available, and gives undefined to an optional fallback', async () => {
     const app = createTestContainer()
     const seen: unknown[] = []
-    provide(app, 'required', { dependsOn: { llm: firstAvailable('a', 'b') }, build: () => 'required' })
-    provide(app, 'optional', { dependsOn: { llm: optional(firstAvailable('a', 'b')) }, build: ({ dependsOn }) => seen.push(dependsOn.llm) })
+    provide(app, 'required', {
+      dependsOn: {
+        llm: firstAvailable('a', 'b'),
+      },
+      build: () => 'required',
+    })
+    provide(app, 'optional', {
+      dependsOn: {
+        llm: optional(firstAvailable('a', 'b')),
+      },
+      build: ({ dependsOn }) => seen.push(dependsOn.llm),
+    })
     const started = start(app)
     await drained(app)
 
@@ -352,7 +424,10 @@ describe('firstAvailable', () => {
 
     const b = provideWithStatus(app, 'b')
     await started
-    expect(seen).toEqual([undefined, { value: 'b', status: 'ready' }])
+    expect(seen).toEqual([
+      undefined,
+      { value: 'b', status: 'ready' },
+    ])
     b.setStatus('unavailable')
     await drained(app)
     // The only serving candidate stays selected. The running dependent keeps it and reports its status.

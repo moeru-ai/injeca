@@ -6,7 +6,9 @@ import { defineConfig } from 'vitest/config'
 
 export default defineConfig({
   // The locales of apps/docs are YAML.
-  plugins: [Yaml()],
+  plugins: [
+    Yaml(),
+  ],
   resolve: {
     // The lab of apps/docs runs the source of injeca, so its tests need no build.
     alias: {

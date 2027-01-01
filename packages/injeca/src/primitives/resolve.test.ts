@@ -18,7 +18,9 @@ describe('resolve bounds (G4)', () => {
     const app = createTestContainer({ clock })
     await start(app)
 
-    const timed = resolve(app, { llm: 'airi.llm' }, { signal: timeout(app, 50) }).catch((error: unknown) => error)
+    const timed = resolve(app, { llm: 'airi.llm' }, {
+      signal: timeout(app, 50),
+    }).catch((error: unknown) => error)
     await drained(app)
     expect(pending()).toBe(1)
     advance(50)
@@ -28,7 +30,9 @@ describe('resolve bounds (G4)', () => {
     await drained(app)
     expect(pending()).toBe(0)
     expect(graph(app).units()).toEqual([])
-    expect([...nodeUnits(app)]).toEqual([])
+    expect([
+      ...nodeUnits(app),
+    ]).toEqual([])
   })
 
   it('rejects with the abort reason, also when the signal aborted before the call', async () => {
@@ -41,7 +45,9 @@ describe('resolve bounds (G4)', () => {
     await expect(waiting).rejects.toBe(reason)
     await expect(resolve(app, { llm: 'airi.llm' }, { signal })).rejects.toBe(reason)
     await drained(app)
-    expect([...nodeUnits(app)]).toEqual([])
+    expect([
+      ...nodeUnits(app),
+    ]).toEqual([])
   })
 
   it('rejects with wait-timeout at once for a signal that already timed out', async () => {
@@ -50,7 +56,9 @@ describe('resolve bounds (G4)', () => {
     const signal = timeout(app, 0)
     advance(0)
     await expect(resolve(app, { llm: 'airi.llm' }, { signal })).rejects.toBeInstanceOf(WaitTimeoutError)
-    expect([...nodeUnits(app)]).toEqual([])
+    expect([
+      ...nodeUnits(app),
+    ]).toEqual([])
   })
 
   it('removes its abort listener when it resolves', async () => {

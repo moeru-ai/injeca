@@ -8,15 +8,25 @@ describe('start with a signal', () => {
   it('rejects with start-timeout for a timeout reason, and the units keep converging', async () => {
     const { clock, advance, pending } = manualClock()
     const app = createTestContainer({ clock })
-    provide(app, 'voice.speech', { dependsOn: { tts: 'airi.tts' }, build: () => 'speech' })
+    provide(app, 'voice.speech', {
+      dependsOn: { tts: 'airi.tts' },
+      build: () => 'speech',
+    })
 
-    const result = start(app, { signal: timeout(app, 100) }).catch((error: unknown) => error)
+    const result = start(app, {
+      signal: timeout(app, 100),
+    }).catch((error: unknown) => error)
     await drained(app)
     advance(100)
     const error = await result
     expect(error).toBeInstanceOf(StartTimeoutError)
-    expect(error).toMatchObject({ code: 'start-timeout', cause: expect.objectContaining({ name: 'TimeoutError' }) })
-    expect((error as StartTimeoutError).explanations).toEqual([expect.objectContaining({ name: 'voice.speech', phase: 'pending' })])
+    expect(error).toMatchObject({
+      code: 'start-timeout',
+      cause: expect.objectContaining({ name: 'TimeoutError' }),
+    })
+    expect((error as StartTimeoutError).explanations).toEqual([
+      expect.objectContaining({ name: 'voice.speech', phase: 'pending' }),
+    ])
     expect(pending()).toBe(0)
 
     // The abort ended only the wait. The container is started, so a later provider makes the unit run.
@@ -27,7 +37,10 @@ describe('start with a signal', () => {
 
   it('rejects with another reason as it is, and removes its listener', async () => {
     const app = createTestContainer()
-    provide(app, 'voice.speech', { dependsOn: { tts: 'airi.tts' }, build: () => 'speech' })
+    provide(app, 'voice.speech', {
+      dependsOn: { tts: 'airi.tts' },
+      build: () => 'speech',
+    })
     const { controller, signal, listeners } = trackedController()
     const reason = new Error('the window closed')
 
@@ -43,7 +56,9 @@ describe('start with a signal', () => {
     const app = createTestContainer()
     provide(app, 'airi.llm', () => 'llm')
 
-    await expect(start(app, { signal: AbortSignal.abort('closed') })).rejects.toBe('closed')
+    await expect(start(app, {
+      signal: AbortSignal.abort('closed'),
+    })).rejects.toBe('closed')
     await drained(app)
     expect(phaseOf(app, 'airi.llm')).toBe('running')
   })
@@ -74,12 +89,20 @@ describe('stop with a signal', () => {
     await start(app)
     const { records } = collectRecords(app)
 
-    const result = stop(app, { signal: timeout(app, 50) }).catch((error: unknown) => error)
+    const result = stop(app, {
+      signal: timeout(app, 50),
+    }).catch((error: unknown) => error)
     await drained(app)
     advance(50)
     expect(await result).toMatchObject({ name: 'TimeoutError' })
     await drained(app)
-    expect(records).toContainEqual(expect.objectContaining({ type: 'wait-aborted', call: 'stop', key: 'airi.tray', phase: 'stopping', abortReason: expect.objectContaining({ name: 'TimeoutError' }) }))
+    expect(records).toContainEqual(expect.objectContaining({
+      type: 'wait-aborted',
+      call: 'stop',
+      key: 'airi.tray',
+      phase: 'stopping',
+      abortReason: expect.objectContaining({ name: 'TimeoutError' }),
+    }))
     expect(phaseOf(app, 'airi.tray')).toBe('stopping')
 
     gate.resolve()
@@ -97,7 +120,9 @@ describe('stop with a signal', () => {
     provide(app, 'airi.llm', () => 'llm')
     await start(app)
 
-    await expect(stop(app, { signal: AbortSignal.abort('closed') })).rejects.toBe('closed')
+    await expect(stop(app, {
+      signal: AbortSignal.abort('closed'),
+    })).rejects.toBe('closed')
     await drained(app)
     expect(phaseOf(app, 'airi.llm')).toBe('pending')
   })

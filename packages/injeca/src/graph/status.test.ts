@@ -10,7 +10,9 @@ type SetStatus = BuildContext['setStatus']
 
 /** Provides a unit that exposes its `setStatus` to the test. */
 function provideWithStatus(app: ReturnType<typeof createTestContainer>, name: string) {
-  const handle: { setStatus: SetStatus } = { setStatus: () => {} }
+  const handle: { setStatus: SetStatus } = {
+    setStatus: () => {},
+  }
   const registration = provide(app, name, ({ setStatus }) => {
     handle.setStatus = setStatus
     return name
@@ -53,7 +55,10 @@ describe('effective status', () => {
     expect(stateOf(app, 'voice.speech')).toMatchObject({ phase: 'running', status: 'unavailable', instanceId })
 
     const summaryBuild = vi.fn(() => 'summary')
-    provide(app, 'voice.summary', { dependsOn: { llm: llm.registration }, build: summaryBuild })
+    provide(app, 'voice.summary', {
+      dependsOn: { llm: llm.registration },
+      build: summaryBuild,
+    })
     await drained(app)
     expect(stateOf(app, 'voice.summary').phase).toBe('pending')
     expect(summaryBuild).not.toHaveBeenCalled()
@@ -97,11 +102,19 @@ describe('effective status', () => {
 
   // Design test 21.
   it('makes each dependent and their dependents unavailable without a stop or a rebuild', async () => {
-    const app = createTestContainer({ owner: { kind: 'host' } })
+    const app = createTestContainer({
+      owner: { kind: 'host' },
+    })
     const llm = provideWithStatus(app, 'airi.llm')
     const builds = vi.fn()
-    const speech = provide(app, 'voice.speech', { dependsOn: { llm: llm.registration }, build: () => builds('speech') })
-    provide(app, 'voice.summary', { dependsOn: { speech }, build: () => builds('summary') })
+    const speech = provide(app, 'voice.speech', {
+      dependsOn: { llm: llm.registration },
+      build: () => builds('speech'),
+    })
+    provide(app, 'voice.summary', {
+      dependsOn: { speech },
+      build: () => builds('summary'),
+    })
     await start(app)
 
     llm.setStatus('unavailable', 'offline')
@@ -115,7 +128,12 @@ describe('effective status', () => {
         key: 'voice.speech',
         owner: { kind: 'host' },
         status: 'unavailable',
-        cause: { key: 'airi.llm', owner: { kind: 'host' }, status: 'unavailable', reason: 'offline' },
+        cause: {
+          key: 'airi.llm',
+          owner: { kind: 'host' },
+          status: 'unavailable',
+          reason: 'offline',
+        },
       },
     })
     expect(builds).toHaveBeenCalledTimes(2)
@@ -128,7 +146,9 @@ describe('effective status', () => {
     const tts = provideWithStatus(app, ttsKey.key)
     const seen: unknown[] = []
     provide(app, 'voice.speech', {
-      dependsOn: { tts: optional(ttsKey) },
+      dependsOn: {
+        tts: optional(ttsKey),
+      },
       build: ({ dependsOn, on }) => {
         seen.push(dependsOn.tts)
         on('dependency-status-change', ({ dependsOn, decide }) => {
@@ -146,7 +166,11 @@ describe('effective status', () => {
     expect(stateOf(app, 'voice.speech').status).toBe('ready')
     // The first build does not wait for the optional provider. It appears, and 'voice.speech' rebuilds.
     // Then the optional dependency reports its real status, and the handler gets the change.
-    expect(seen).toEqual([undefined, { value: 'airi.tts', status: 'ready' }, 'unavailable'])
+    expect(seen).toEqual([
+      undefined,
+      { value: 'airi.tts', status: 'ready' },
+      'unavailable',
+    ])
   })
 
   it('gives the real status of an optional dependency to build', async () => {
@@ -157,11 +181,15 @@ describe('effective status', () => {
 
     const seen: unknown[] = []
     provide(app, 'voice.speech', {
-      dependsOn: { tts: optional('airi.tts') },
+      dependsOn: {
+        tts: optional('airi.tts'),
+      },
       build: ({ dependsOn }) => seen.push(dependsOn.tts),
     })
     await drained(app)
-    expect(seen).toEqual([{ value: 'airi.tts', status: 'degraded' }])
+    expect(seen).toEqual([
+      { value: 'airi.tts', status: 'degraded' },
+    ])
   })
 
   // Design test 23.
@@ -192,13 +220,19 @@ describe('effective status', () => {
   it('changes the own status and the effective status of dependents with setStatus after build, and ignores a call after disposal', async () => {
     const app = createTestContainer()
     const llm = provideWithStatus(app, 'airi.llm')
-    provide(app, 'voice.speech', { dependsOn: { llm: llm.registration }, build: () => 'speech' })
+    provide(app, 'voice.speech', {
+      dependsOn: { llm: llm.registration },
+      build: () => 'speech',
+    })
     await start(app)
     const { records } = collectRecords(app)
 
     llm.setStatus('degraded', 'slow network')
     expect(stateOf(app, 'airi.llm')).toMatchObject({ status: 'degraded', reason: 'slow network' })
-    expect(stateOf(app, 'voice.speech')).toMatchObject({ status: 'degraded', cause: { key: 'airi.llm', status: 'degraded', reason: 'slow network' } })
+    expect(stateOf(app, 'voice.speech')).toMatchObject({
+      status: 'degraded',
+      cause: { key: 'airi.llm', status: 'degraded', reason: 'slow network' },
+    })
 
     const setStatus = llm.setStatus
     const instanceId = stateOf(app, 'airi.llm').instanceId
@@ -206,8 +240,18 @@ describe('effective status', () => {
     setStatus('unavailable')
 
     expect(stateOf(app, 'voice.speech').phase).toBe('pending')
-    expect(records).toContainEqual(expect.objectContaining({ type: 'ignored', call: 'setStatus', key: 'airi.llm', instanceId }))
-    expect(records).toContainEqual(expect.objectContaining({ type: 'status', key: 'voice.speech', from: 'ready', to: 'degraded' }))
+    expect(records).toContainEqual(expect.objectContaining({
+      type: 'ignored',
+      call: 'setStatus',
+      key: 'airi.llm',
+      instanceId,
+    }))
+    expect(records).toContainEqual(expect.objectContaining({
+      type: 'status',
+      key: 'voice.speech',
+      from: 'ready',
+      to: 'degraded',
+    }))
   })
 
   it('rejects an invalid status or cause', async () => {
@@ -216,16 +260,24 @@ describe('effective status', () => {
     await start(app)
 
     expect(() => llm.setStatus('broken' as 'ready')).toThrow(InvalidArgumentError)
-    expect(() => llm.setStatus('unavailable', { cause: { key: '', owner: {}, status: 'unavailable' } })).toThrow(InvalidArgumentError)
+    expect(() => llm.setStatus('unavailable', {
+      cause: { key: '', owner: {}, status: 'unavailable' },
+    })).toThrow(InvalidArgumentError)
     expect(() => llm.setStatus('unavailable', 42 as unknown as string)).toThrow(InvalidArgumentError)
   })
 
   // Design test 37.
   it('shows a cause chain from setStatus in the explanation of a dependent', async () => {
     const { clock, advance } = manualClock()
-    const app = createTestContainer({ clock, owner: { kind: 'host' } })
+    const app = createTestContainer({
+      clock,
+      owner: { kind: 'host' },
+    })
     const proxy = provideWithStatus(app, 'gateway.logs')
-    provide(app, 'voice.speech', { dependsOn: { logs: proxy.registration }, build: () => 'speech' })
+    provide(app, 'voice.speech', {
+      dependsOn: { logs: proxy.registration },
+      build: () => 'speech',
+    })
     await start(app)
 
     const remoteCause: StatusCause = {
@@ -236,19 +288,41 @@ describe('effective status', () => {
     }
     proxy.setStatus('unavailable', { reason: 'the remote store is offline', cause: remoteCause })
 
-    const chain = { key: 'gateway.logs', owner: { kind: 'host' }, status: 'unavailable', reason: 'the remote store is offline', cause: remoteCause }
+    const chain = {
+      key: 'gateway.logs',
+      owner: { kind: 'host' },
+      status: 'unavailable',
+      reason: 'the remote store is offline',
+      cause: remoteCause,
+    }
     expect(graph(app).explain('voice.speech')).toMatchObject({ phase: 'running', status: 'unavailable', cause: chain })
 
     // A dependent that waits lists the unavailable dependency as a blocker, with the same chain.
-    provide(app, 'voice.summary', { dependsOn: { logs: proxy.registration }, build: () => 'summary' })
-    const result = start(app, { signal: timeout(app, 100) }).catch((error: unknown) => error)
+    provide(app, 'voice.summary', {
+      dependsOn: { logs: proxy.registration },
+      build: () => 'summary',
+    })
+    const result = start(app, {
+      signal: timeout(app, 100),
+    }).catch((error: unknown) => error)
     await drained(app)
     advance(100)
 
     const failure = await result as StartTimeoutError
     expect(failure).toBeInstanceOf(StartTimeoutError)
     expect(failure.explanations).toEqual([
-      expect.objectContaining({ name: 'voice.summary', phase: 'pending', blockers: [{ kind: 'unavailable-dependency', dependency: 'logs', key: 'gateway.logs', cause: chain }] }),
+      expect.objectContaining({
+        name: 'voice.summary',
+        phase: 'pending',
+        blockers: [
+          {
+            kind: 'unavailable-dependency',
+            dependency: 'logs',
+            key: 'gateway.logs',
+            cause: chain,
+          },
+        ],
+      }),
     ])
     expect(failure.message).toContain('\'go-ai-gateway/fs-log-store\' is unavailable (disk full)')
   })

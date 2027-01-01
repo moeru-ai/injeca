@@ -33,7 +33,15 @@ describe('watch', () => {
     provide(app, 'other', () => 'other')
     await drained(app)
 
-    expect(seen).toEqual(['running/ready', 'stopping/-', 'withdrawn/-', 'pending/-', 'building/-', 'starting/-', 'running/ready'])
+    expect(seen).toEqual([
+      'running/ready',
+      'stopping/-',
+      'withdrawn/-',
+      'pending/-',
+      'building/-',
+      'starting/-',
+      'running/ready',
+    ])
     // An earlier withdrawn never arrives after a later running.
     expect(seen.lastIndexOf('withdrawn/-')).toBeLessThan(seen.lastIndexOf('running/ready'))
     expect(ids.size).toBe(3)
@@ -54,7 +62,14 @@ describe('watch', () => {
     await start(app)
     await drained(app)
 
-    expect(seen).toEqual(['pending/-', 'building/-', 'starting/-', 'running/ready', 'stopping/-', 'withdrawn/-'])
+    expect(seen).toEqual([
+      'pending/-',
+      'building/-',
+      'starting/-',
+      'running/ready',
+      'stopping/-',
+      'withdrawn/-',
+    ])
     expect(other).toEqual(seen)
   })
 
@@ -94,7 +109,9 @@ describe('watch', () => {
   it('works with the root container of the global functions', () => {
     const seen: UnitState[] = []
     watch(injeca.getContainer(), 'not-provided', state => seen.push(state))()
-    expect(seen).toEqual([{ phase: undefined, status: undefined, instanceId: undefined }])
+    expect(seen).toEqual([
+      { phase: undefined, status: undefined, instanceId: undefined },
+    ])
   })
 })
 
@@ -135,10 +152,15 @@ describe('waitFor', () => {
     const forever = waitFor(app, 'missing')
     expect(pending()).toBe(0)
 
-    const timed = waitFor(app, 'missing', { signal: timeout(app, 50) }).catch((error: unknown) => error)
+    const timed = waitFor(app, 'missing', {
+      signal: timeout(app, 50),
+    }).catch((error: unknown) => error)
     advance(50)
     expect(await timed).toBeInstanceOf(WaitTimeoutError)
-    expect(await timed).toMatchObject({ code: 'wait-timeout', cause: expect.objectContaining({ name: 'TimeoutError' }) })
+    expect(await timed).toMatchObject({
+      code: 'wait-timeout',
+      cause: expect.objectContaining({ name: 'TimeoutError' }),
+    })
     expect(pending()).toBe(0)
 
     // `AbortSignal.timeout()` has the same reason name, so it also gives `wait-timeout`.
@@ -182,31 +204,62 @@ describe('waitFor', () => {
 
 describe('watch and waitFor of a per-container key (B2)', () => {
   it('demands the consumer unit of the container, so they report its real state', async () => {
-    const root = createTestContainer({ owner: { kind: 'host' } })
+    const root = createTestContainer({
+      owner: { kind: 'host' },
+    })
     const builds: unknown[] = []
-    provide(root, 'host.client', { instances: 'per-container', build: ({ consumer }) => builds.push(consumer) })
+    provide(root, 'host.client', {
+      instances: 'per-container',
+      build: ({ consumer }) => builds.push(consumer),
+    })
     await start(root)
-    const extension = createTestContainer({ parent: root, owner: { kind: 'extension', id: 'e' } })
+    const extension = createTestContainer({
+      parent: root,
+      owner: { kind: 'extension', id: 'e' },
+    })
     await start(extension)
 
     const seen: string[] = []
     const stop = watch(extension, 'host.client', state => seen.push(brief(state)))
     await drained(root)
-    expect(seen).toEqual(['pending/-', 'building/-', 'starting/-', 'running/ready'])
-    expect(builds).toEqual([{ kind: 'extension', id: 'e' }])
+    expect(seen).toEqual([
+      'pending/-',
+      'building/-',
+      'starting/-',
+      'running/ready',
+    ])
+    expect(builds).toEqual([
+      { kind: 'extension', id: 'e' },
+    ])
     stop()
 
-    const other = createTestContainer({ parent: root, owner: { kind: 'extension', id: 'other' } })
+    const other = createTestContainer({
+      parent: root,
+      owner: { kind: 'extension', id: 'other' },
+    })
     await start(other)
-    await expect(waitFor(other, 'host.client', { signal: timeout(other, 1_000) })).resolves.toMatchObject({ phase: 'running', status: 'ready' })
-    expect(builds).toEqual([{ kind: 'extension', id: 'e' }, { kind: 'extension', id: 'other' }])
+    await expect(waitFor(other, 'host.client', {
+      signal: timeout(other, 1_000),
+    })).resolves.toMatchObject({ phase: 'running', status: 'ready' })
+    expect(builds).toEqual([
+      { kind: 'extension', id: 'e' },
+      { kind: 'extension', id: 'other' },
+    ])
   })
 
   it('ends the demand with the subscription in a container that is not started', async () => {
-    const root = createTestContainer({ owner: { kind: 'host' } })
-    provide(root, 'host.client', { instances: 'per-container', build: ({ consumer }) => consumer })
+    const root = createTestContainer({
+      owner: { kind: 'host' },
+    })
+    provide(root, 'host.client', {
+      instances: 'per-container',
+      build: ({ consumer }) => consumer,
+    })
     await start(root)
-    const extension = createTestContainer({ parent: root, owner: { kind: 'extension', id: 'e' } })
+    const extension = createTestContainer({
+      parent: root,
+      owner: { kind: 'extension', id: 'e' },
+    })
 
     const seen: string[] = []
     const stop = watch(extension, 'host.client', state => seen.push(brief(state)))
@@ -241,7 +294,10 @@ describe('waitFor of a failed unit (B3)', () => {
     const llm = provide(app, 'airi.llm', () => {
       throw error
     })
-    provide(app, 'voice.speech', { dependsOn: { llm }, build: () => 'speech' })
+    provide(app, 'voice.speech', {
+      dependsOn: { llm },
+      build: () => 'speech',
+    })
     const waiting = waitFor(app, 'voice.speech').catch((reason: unknown) => reason)
     void start(app).catch(() => {})
 
@@ -251,11 +307,22 @@ describe('waitFor of a failed unit (B3)', () => {
 
 describe('observe', () => {
   it('replays the current state of all units, with child containers, then records each transition', async () => {
-    const root = createTestContainer({ owner: { kind: 'host' } })
-    const child = createTestContainer({ parent: root, owner: { kind: 'extension', id: 'voice' } })
+    const root = createTestContainer({
+      owner: { kind: 'host' },
+    })
+    const child = createTestContainer({
+      parent: root,
+      owner: { kind: 'extension', id: 'voice' },
+    })
     const llm = provide(root, 'airi.llm', () => 'llm')
-    provide(child, 'voice.speech', { dependsOn: { llm }, build: () => 'speech' })
-    provide(root, 'idle', { dependsOn: { missing: 'missing' }, build: () => 'idle' })
+    provide(child, 'voice.speech', {
+      dependsOn: { llm },
+      build: () => 'speech',
+    })
+    provide(root, 'idle', {
+      dependsOn: { missing: 'missing' },
+      build: () => 'idle',
+    })
     // 'idle' waits for a missing key, so start(root) does not resolve.
     void start(root)
     await start(child)
@@ -271,17 +338,45 @@ describe('observe', () => {
     const records: ObserveRecord[] = []
     const stop = observe(root, entry => records.push(entry))
     expect(records).toEqual([
-      { type: 'phase', key: 'airi.llm', owner: { kind: 'host' }, instanceId: llmId, from: undefined, to: 'running' },
-      { type: 'status', key: 'airi.llm', owner: { kind: 'host' }, instanceId: llmId, from: undefined, to: 'ready' },
-      { type: 'phase', key: 'idle', owner: { kind: 'host' }, instanceId: undefined, from: undefined, to: 'pending' },
-      expect.objectContaining({ type: 'phase', key: 'voice.speech', owner: { kind: 'extension', id: 'voice' }, to: 'running' }),
+      {
+        type: 'phase',
+        key: 'airi.llm',
+        owner: { kind: 'host' },
+        instanceId: llmId,
+        from: undefined,
+        to: 'running',
+      },
+      {
+        type: 'status',
+        key: 'airi.llm',
+        owner: { kind: 'host' },
+        instanceId: llmId,
+        from: undefined,
+        to: 'ready',
+      },
+      {
+        type: 'phase',
+        key: 'idle',
+        owner: { kind: 'host' },
+        instanceId: undefined,
+        from: undefined,
+        to: 'pending',
+      },
+      expect.objectContaining({
+        type: 'phase',
+        key: 'voice.speech',
+        owner: { kind: 'extension', id: 'voice' },
+        to: 'running',
+      }),
       expect.objectContaining({ type: 'status', key: 'voice.speech', to: 'ready' }),
     ])
 
     records.length = 0
     await llm.withdraw()
     // The provider enters stopping first. It waits there until its holder releases it.
-    expect(records.map(entry => entry.type === 'phase' ? `${entry.key}: ${entry.from} -> ${entry.to}` : entry.type)).toEqual([
+    expect(records.map(entry => entry.type === 'phase'
+      ? `${entry.key}: ${entry.from} -> ${entry.to}`
+      : entry.type)).toEqual([
       'airi.llm: running -> stopping',
       'voice.speech: running -> stopping',
       'voice.speech: stopping -> pending',
@@ -312,7 +407,9 @@ describe('observe', () => {
       },
     })
     provide(app, 'voice.chat', {
-      dependsOn: { llm: firstAvailable('airi.llm.remote', 'airi.llm.local') },
+      dependsOn: {
+        llm: firstAvailable('airi.llm.remote', 'airi.llm.local'),
+      },
       build: ({ on }) => {
         on('dependency-change', ({ decide }) => decide.rebuild({ reason: 'new model' }))
         return 'chat'
@@ -325,7 +422,13 @@ describe('observe', () => {
     setStatus('unavailable', 'offline')
     await drained(app)
 
-    expect(records).toContainEqual(expect.objectContaining({ type: 'status', key: 'airi.llm.remote', from: 'ready', to: 'unavailable', reason: 'offline' }))
+    expect(records).toContainEqual(expect.objectContaining({
+      type: 'status',
+      key: 'airi.llm.remote',
+      from: 'ready',
+      to: 'unavailable',
+      reason: 'offline',
+    }))
     expect(records).toContainEqual(expect.objectContaining({
       type: 'status',
       key: 'voice.speech',
@@ -333,9 +436,30 @@ describe('observe', () => {
       to: 'unavailable',
       cause: expect.objectContaining({ key: 'airi.llm.remote', status: 'unavailable', reason: 'offline' }),
     }))
-    expect(records).toContainEqual(expect.objectContaining({ type: 'decision', key: 'voice.speech', hook: 'dependency-status-change', decision: 'handled', attempt: 1, ignored: false, reason: 'keep serving' }))
-    expect(records).toContainEqual(expect.objectContaining({ type: 'decision', key: 'voice.chat', hook: 'dependency-change', decision: 'rebuild', reason: 'new model' }))
-    expect(records).toContainEqual(expect.objectContaining({ type: 'phase', key: 'voice.chat', from: 'running', to: 'stopping', decision: 'rebuild', reason: 'new model' }))
+    expect(records).toContainEqual(expect.objectContaining({
+      type: 'decision',
+      key: 'voice.speech',
+      hook: 'dependency-status-change',
+      decision: 'handled',
+      attempt: 1,
+      ignored: false,
+      reason: 'keep serving',
+    }))
+    expect(records).toContainEqual(expect.objectContaining({
+      type: 'decision',
+      key: 'voice.chat',
+      hook: 'dependency-change',
+      decision: 'rebuild',
+      reason: 'new model',
+    }))
+    expect(records).toContainEqual(expect.objectContaining({
+      type: 'phase',
+      key: 'voice.chat',
+      from: 'running',
+      to: 'stopping',
+      decision: 'rebuild',
+      reason: 'new model',
+    }))
   })
 
   it('does not send an observe callback error back to that callback, and stops at disposal', async () => {

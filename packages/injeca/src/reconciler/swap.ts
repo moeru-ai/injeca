@@ -48,13 +48,17 @@ export function createSuccessor(target: UnitNode, definition: UnitDefinition, op
       consumer: target.consumer,
       registration: target.registration,
       // A rebuild is the same registration, so the successor keeps its place in registration order.
-      ...(options.rebuild ? { seq: target.seq } : {}),
+      ...(options.rebuild
+        ? { seq: target.seq }
+        : {}),
       ...options.extra,
       swap: {
         target,
         ready: options.ready,
         held: false,
-        ...(options.rebuild ? { rebuild: true } : {}),
+        ...(options.rebuild
+          ? { rebuild: true }
+          : {}),
         settle: (result) => {
           if (settled)
             return

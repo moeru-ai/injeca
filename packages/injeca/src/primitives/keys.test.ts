@@ -40,11 +40,34 @@ describe('where', () => {
     expect(isConditionalDependency(marker)).toBe(true)
     expect(isConditionalDependency({ ...marker })).toBe(false)
     expect(Object.isFrozen(marker)).toBe(true)
-    expect(optional(marker)).toMatchObject({ dependencies: ['airi.llm'], condition })
-    expect(where(optional(key), condition)).toMatchObject({ dependencies: ['airi.llm'], condition })
-    expect(readEdges('consumer', { llm: marker, tts: optional(where('airi.tts', condition)) })).toEqual([
-      { name: 'llm', keyName: 'airi.llm', candidates: ['airi.llm'], optional: false, fallback: false, condition },
-      { name: 'tts', keyName: 'airi.tts', candidates: ['airi.tts'], optional: true, fallback: false, condition },
+    expect(optional(marker)).toMatchObject({
+      dependencies: ['airi.llm'],
+      condition,
+    })
+    expect(where(optional(key), condition)).toMatchObject({
+      dependencies: ['airi.llm'],
+      condition,
+    })
+    expect(readEdges('consumer', {
+      llm: marker,
+      tts: optional(where('airi.tts', condition)),
+    })).toEqual([
+      {
+        name: 'llm',
+        keyName: 'airi.llm',
+        candidates: ['airi.llm'],
+        optional: false,
+        fallback: false,
+        condition,
+      },
+      {
+        name: 'tts',
+        keyName: 'airi.tts',
+        candidates: ['airi.tts'],
+        optional: true,
+        fallback: false,
+        condition,
+      },
     ])
   })
 
@@ -65,9 +88,15 @@ describe('where', () => {
 
     expect(isFallbackDependency(fallback)).toBe(true)
     expect(Object.isFrozen(fallback)).toBe(true)
-    expect(fallback).toMatchObject({ dependencies: ['remote', 'local'], condition: all })
+    expect(fallback).toMatchObject({
+      dependencies: ['remote', 'local'],
+      condition: all,
+    })
     const inner = firstAvailable(where('remote', remoteOnly), 'local')
-    expect(inner).toMatchObject({ dependencies: ['remote', 'local'], candidateConditions: { remote: remoteOnly } })
+    expect(inner).toMatchObject({
+      dependencies: ['remote', 'local'],
+      candidateConditions: { remote: remoteOnly },
+    })
 
     expect(readEdges('consumer', {
       outer: fallback,
@@ -77,12 +106,55 @@ describe('where', () => {
       outerOptional: where(optional(firstAvailable('remote', 'local')), all),
       optionalInner: optional(firstAvailable(where('remote', remoteOnly), 'local')),
     })).toEqual([
-      { name: 'outer', keyName: 'remote | local', candidates: ['remote', 'local'], optional: false, fallback: true, condition: all },
-      { name: 'inner', keyName: 'remote | local', candidates: ['remote', 'local'], optional: false, fallback: true, candidateConditions: { remote: remoteOnly } },
-      { name: 'both', keyName: 'remote | local', candidates: ['remote', 'local'], optional: false, fallback: true, condition: all, candidateConditions: { remote: remoteOnly } },
-      { name: 'optionalOuter', keyName: 'remote | local', candidates: ['remote', 'local'], optional: true, fallback: true, condition: all },
-      { name: 'outerOptional', keyName: 'remote | local', candidates: ['remote', 'local'], optional: true, fallback: true, condition: all },
-      { name: 'optionalInner', keyName: 'remote | local', candidates: ['remote', 'local'], optional: true, fallback: true, candidateConditions: { remote: remoteOnly } },
+      {
+        name: 'outer',
+        keyName: 'remote | local',
+        candidates: ['remote', 'local'],
+        optional: false,
+        fallback: true,
+        condition: all,
+      },
+      {
+        name: 'inner',
+        keyName: 'remote | local',
+        candidates: ['remote', 'local'],
+        optional: false,
+        fallback: true,
+        candidateConditions: { remote: remoteOnly },
+      },
+      {
+        name: 'both',
+        keyName: 'remote | local',
+        candidates: ['remote', 'local'],
+        optional: false,
+        fallback: true,
+        condition: all,
+        candidateConditions: { remote: remoteOnly },
+      },
+      {
+        name: 'optionalOuter',
+        keyName: 'remote | local',
+        candidates: ['remote', 'local'],
+        optional: true,
+        fallback: true,
+        condition: all,
+      },
+      {
+        name: 'outerOptional',
+        keyName: 'remote | local',
+        candidates: ['remote', 'local'],
+        optional: true,
+        fallback: true,
+        condition: all,
+      },
+      {
+        name: 'optionalInner',
+        keyName: 'remote | local',
+        candidates: ['remote', 'local'],
+        optional: true,
+        fallback: true,
+        candidateConditions: { remote: remoteOnly },
+      },
     ])
   })
 })
@@ -118,11 +190,26 @@ describe('firstAvailable', () => {
   })
 
   it('reads a required fallback edge and an optional fallback edge', () => {
-    const edges = readEdges('consumer', { llm: firstAvailable('a', 'b'), tts: optional(firstAvailable('c', 'd')) })
+    const edges = readEdges('consumer', {
+      llm: firstAvailable('a', 'b'),
+      tts: optional(firstAvailable('c', 'd')),
+    })
 
     expect(edges).toEqual([
-      { name: 'llm', keyName: 'a | b', candidates: ['a', 'b'], optional: false, fallback: true },
-      { name: 'tts', keyName: 'c | d', candidates: ['c', 'd'], optional: true, fallback: true },
+      {
+        name: 'llm',
+        keyName: 'a | b',
+        candidates: ['a', 'b'],
+        optional: false,
+        fallback: true,
+      },
+      {
+        name: 'tts',
+        keyName: 'c | d',
+        candidates: ['c', 'd'],
+        optional: true,
+        fallback: true,
+      },
     ])
   })
 })

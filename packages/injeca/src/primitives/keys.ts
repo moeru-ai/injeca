@@ -36,7 +36,9 @@ function readKeyOptions(options: unknown): boolean {
  */
 export function defineKey<T>(name: string, options?: KeyOptions): ProvidedKey<string, T, undefined> {
   assertName(name)
-  return readKeyOptions(options) ? Object.freeze({ key: name, exclusive: true }) : Object.freeze({ key: name })
+  return readKeyOptions(options)
+    ? Object.freeze({ key: name, exclusive: true })
+    : Object.freeze({ key: name })
 }
 
 /** Tells whether a key from `provide` or `defineKey` is exclusive. A name is not. Reading a caller-owned property happens once, inside a narrow `try`. */
@@ -74,7 +76,9 @@ export function isFallbackDependency(value: unknown): value is FallbackDependenc
 
 /** The candidate conditions of a marker, without empty records. */
 function withCandidateConditions(candidateConditions: Readonly<Record<string, ResolutionCondition>> | undefined): { readonly candidateConditions?: Readonly<Record<string, ResolutionCondition>> } {
-  return candidateConditions && Object.keys(candidateConditions).length > 0 ? { candidateConditions } : {}
+  return candidateConditions && Object.keys(candidateConditions).length > 0
+    ? { candidateConditions }
+    : {}
 }
 
 /**
@@ -113,7 +117,9 @@ function fallbackMarker<T>(dependencies: readonly string[], condition: Resolutio
   const marker: FallbackDependency<T> = Object.freeze({
     [fallbackBrand]: true as const,
     dependencies,
-    ...(condition ? { condition } : {}),
+    ...(condition
+      ? { condition }
+      : {}),
     ...withCandidateConditions(candidateConditions),
   })
   fallbackMarkers.add(marker)
@@ -125,7 +131,9 @@ function optionalMarker<T>(dependencies: readonly string[], condition: Resolutio
   const marker: OptionalDependency<T> = Object.freeze({
     [optionalBrand]: true as const,
     dependencies,
-    ...(condition ? { condition } : {}),
+    ...(condition
+      ? { condition }
+      : {}),
     ...withCandidateConditions(candidateConditions),
   })
   optionalMarkers.add(marker)
@@ -179,7 +187,11 @@ export function where<T>(dependency: KeyLike<T> | OptionalDependency<T> | Fallba
 
   const name = normalizeName(dependency as KeyLike<T>)
   assertName(name)
-  const marker: ConditionalDependency<T> = Object.freeze({ [conditionBrand]: true as const, dependencies: Object.freeze([name]), condition })
+  const marker: ConditionalDependency<T> = Object.freeze({
+    [conditionBrand]: true as const,
+    dependencies: Object.freeze([name]),
+    condition,
+  })
   conditionMarkers.add(marker)
 
   return marker

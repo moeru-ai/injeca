@@ -35,13 +35,21 @@ export function exhaustedIntent(unit: UnitNode, decision: RequeueDecision): Stop
     return undefined
 
   const message = decision.reason ?? `The '${decision.hook}' hook of '${unit.name}' reached maxAttempts (${maxAttempts}).`
-  return { failure: { error: new Error(message, { cause: decision }) }, reason: message, decision: 'requeue' }
+  return {
+    failure: {
+      error: new Error(message, { cause: decision }),
+    },
+    reason: message,
+    decision: 'requeue',
+  }
 }
 
 /** Waits before the next run of a requeued hook. When the wait ends, the unit goes back to the work queue. */
 export function scheduleRequeue(unit: UnitNode, instance: InstanceNode, decision: RequeueDecision): void {
   const { clock, random, reconciler } = unit.container.runtime
-  const wait: { cancel: () => void } = { cancel: () => {} }
+  const wait: { cancel: () => void } = {
+    cancel: () => {},
+  }
   wait.cancel = clock.setTimeout(() => {
     if (instance.requeueWait !== wait)
       return

@@ -94,7 +94,10 @@ describe('setWeakTimeout', () => {
   it('uses the setTimeout of another clock', () => {
     const cancel = vi.fn()
     const setTimeout = vi.fn(() => cancel)
-    setWeakTimeout({ now: () => 0, setTimeout }, () => {}, 10)
+    setWeakTimeout({
+      now: () => 0,
+      setTimeout,
+    }, () => {}, 10)
     expect(setTimeout).toHaveBeenCalledWith(expect.any(Function), 10)
   })
 })

@@ -29,7 +29,10 @@ describe('replace', () => {
       return 'old'
     })
     const speechBuild = vi.fn(({ dependsOn }: { dependsOn: { llm: string } }) => `speech(${dependsOn.llm})`)
-    provide(app, 'voice.speech', { dependsOn: { llm }, build: speechBuild })
+    provide(app, 'voice.speech', {
+      dependsOn: { llm },
+      build: speechBuild,
+    })
     await start(app)
 
     setStatus('unavailable', 'gateway down')
@@ -45,7 +48,9 @@ describe('replace', () => {
     expect(state.instanceId).not.toBe(oldId)
     expect(stateOf(app, 'voice.speech')).toMatchObject({ phase: 'running', status: 'ready' })
     // The dependent has no handler, so it rebuilds with the new instance.
-    expect(speechBuild).toHaveBeenLastCalledWith(expect.objectContaining({ dependsOn: { llm: 'new' } }))
+    expect(speechBuild).toHaveBeenLastCalledWith(expect.objectContaining({
+      dependsOn: { llm: 'new' },
+    }))
   })
 
   it('keeps the old instance and its status when the new start fails (design test 25)', async () => {
@@ -58,7 +63,10 @@ describe('replace', () => {
       return 'old'
     })
     const speechBuild = vi.fn(() => 'speech')
-    provide(app, 'voice.speech', { dependsOn: { llm }, build: speechBuild })
+    provide(app, 'voice.speech', {
+      dependsOn: { llm },
+      build: speechBuild,
+    })
     await start(app)
     setStatus('degraded', 'fallback voice')
     await drained(app)
@@ -132,7 +140,9 @@ describe('replace', () => {
     await expect(replaced).resolves.toBe(true)
     await drained(app)
     expect(stateOf(app, llm).instanceId).not.toBe(oldId)
-    expect(changes).toEqual([{ value: 'new', changes: 1 }])
+    expect(changes).toEqual([
+      { value: 'new', changes: 1 },
+    ])
   })
 
   it('disposes the old instance only after the last holder moves to the new instance (design test 26)', async () => {
@@ -245,11 +255,17 @@ describe('replace', () => {
   it('keeps the metadata when the option has none, and takes new dependencies', async () => {
     const app = createTestContainer()
     const config = provide(app, 'airi.config', () => ({ model: 'gpt' }))
-    const llm = provide(app, 'airi.llm', { metadata: { version: '1.0.0' }, build: () => 'old' })
+    const llm = provide(app, 'airi.llm', {
+      metadata: { version: '1.0.0' },
+      build: () => 'old',
+    })
     await start(app)
 
     const build = vi.fn((model: string) => model)
-    await llm.replace({ dependsOn: { config }, build: ({ dependsOn }) => build(dependsOn.config.model) })
+    await llm.replace({
+      dependsOn: { config },
+      build: ({ dependsOn }) => build(dependsOn.config.model),
+    })
     expect(build).toHaveBeenCalledTimes(1)
     expect(stateOf(app, llm).phase).toBe('running')
   })
@@ -259,14 +275,25 @@ describe('replace', () => {
     const module = provide(app, 'module', () => 1)
     await start(app)
 
-    void module.replace({ dependsOn: { missing: 'missing' }, build: () => 2 })
+    void module.replace({
+      dependsOn: { missing: 'missing' },
+      build: () => 2,
+    })
     await drained(app)
     expect(graph(app).explain('module')).toMatchObject({
       phase: 'running',
       blockers: [],
-      replacement: { name: 'module', phase: 'pending', blockers: [{ kind: 'missing-provider', dependency: 'missing', key: 'missing' }] },
+      replacement: {
+        name: 'module',
+        phase: 'pending',
+        blockers: [
+          { kind: 'missing-provider', dependency: 'missing', key: 'missing' },
+        ],
+      },
     })
-    expect(describeExplanations([graph(app).explain('module')])).toBe(`- module is running: its replacement is pending (no provider for 'missing' (missing))`)
+    expect(describeExplanations([
+      graph(app).explain('module'),
+    ])).toBe(`- module is running: its replacement is pending (no provider for 'missing' (missing))`)
 
     provide(app, 'missing', () => 'here')
     await drained(app)
@@ -284,7 +311,10 @@ describe('replace with a signal', () => {
     const { records } = collectRecords(app)
     const signal = timeout(app, 50)
 
-    const replaced = llm.replace({ dependsOn: { gateway: 'airi.gateway' }, build: () => 'new' }, { signal })
+    const replaced = llm.replace({
+      dependsOn: { gateway: 'airi.gateway' },
+      build: () => 'new',
+    }, { signal })
     const rejection = expect(replaced).rejects
     await drained(app)
     expect(graph(app).explain('airi.llm').replacement).toMatchObject({ phase: 'pending' })
@@ -314,7 +344,9 @@ describe('replace with a signal', () => {
       on('start', () => new Promise<void>(() => {}))
       on('stop', newStop)
       return 'new'
-    }, { signal: timeout(app, 50) })
+    }, {
+      signal: timeout(app, 50),
+    })
     const rejection = expect(replaced).rejects.toThrow(`replace('airi.llm') timed out before the swap. The replacement is not running:\n- airi.llm is starting`)
     await drained(app)
     advance(50)
@@ -332,7 +364,10 @@ describe('replace with a signal', () => {
     const { controller, signal, listeners } = trackedController()
     const reason = new Error('the user closed the window')
 
-    const replaced = llm.replace({ dependsOn: { gateway: 'airi.gateway' }, build: () => 'new' }, { signal })
+    const replaced = llm.replace({
+      dependsOn: { gateway: 'airi.gateway' },
+      build: () => 'new',
+    }, { signal })
     await drained(app)
     controller.abort(reason)
     await expect(replaced).rejects.toBe(reason)
@@ -349,7 +384,9 @@ describe('replace with a signal', () => {
     const llm = provide(app, 'airi.llm', () => 'old')
     await start(app)
 
-    await expect(llm.replace(build, { signal: AbortSignal.abort('closed') })).rejects.toBe('closed')
+    await expect(llm.replace(build, {
+      signal: AbortSignal.abort('closed'),
+    })).rejects.toBe('closed')
     const timedOut = AbortSignal.abort(new DOMException('The time ran out.', 'TimeoutError'))
     const error = await llm.replace(build, { signal: timedOut }).catch((caught: unknown) => caught) as WaitTimeoutError
     expect(error).toBeInstanceOf(WaitTimeoutError)
@@ -367,7 +404,9 @@ describe('replace with a signal', () => {
     provide(app, 'airi.llm', () => 'second')
     await start(app)
 
-    await expect(first.replace(() => 'stale', { signal: AbortSignal.abort('closed') })).resolves.toBe(false)
+    await expect(first.replace(() => 'stale', {
+      signal: AbortSignal.abort('closed'),
+    })).resolves.toBe(false)
   })
 
   it('resolves false when a newer replace supersedes it. A later abort has no effect, and the listener goes', async () => {
@@ -376,7 +415,10 @@ describe('replace with a signal', () => {
     await start(app)
     const { controller, signal, listeners } = trackedController()
 
-    const first = llm.replace({ dependsOn: { gateway: 'airi.gateway' }, build: () => 'first' }, { signal })
+    const first = llm.replace({
+      dependsOn: { gateway: 'airi.gateway' },
+      build: () => 'first',
+    }, { signal })
     await drained(app)
     const second = llm.replace(() => 'second')
     await expect(first).resolves.toBe(false)
@@ -400,9 +442,17 @@ describe('replace with a signal', () => {
   })
 
   it('cancels a pending per-container replacement and rejects with the reason. The old consumer units stay', async () => {
-    const root = createTestContainer({ owner: { kind: 'host' } })
-    const client = provide(root, 'host.client', { instances: 'per-container', build: () => 'v1' })
-    const extension = createTestContainer({ parent: root, owner: { kind: 'extension', id: 'e' } })
+    const root = createTestContainer({
+      owner: { kind: 'host' },
+    })
+    const client = provide(root, 'host.client', {
+      instances: 'per-container',
+      build: () => 'v1',
+    })
+    const extension = createTestContainer({
+      parent: root,
+      owner: { kind: 'extension', id: 'e' },
+    })
     await start(root)
     await start(extension)
     await resolve(extension, { client })
@@ -422,17 +472,34 @@ describe('replace with a signal', () => {
 
   it('names each waiting consumer unit in the timeout error of a per-container replacement', async () => {
     const { clock, advance } = manualClock()
-    const root = createTestContainer({ owner: { kind: 'host' }, clock })
-    const client = provide(root, 'host.client', { instances: 'per-container', build: () => 'v1' })
-    const extension = createTestContainer({ parent: root, owner: { kind: 'extension', id: 'e' } })
-    const other = createTestContainer({ parent: root, owner: { kind: 'extension', id: 'f' } })
+    const root = createTestContainer({
+      owner: { kind: 'host' },
+      clock,
+    })
+    const client = provide(root, 'host.client', {
+      instances: 'per-container',
+      build: () => 'v1',
+    })
+    const extension = createTestContainer({
+      parent: root,
+      owner: { kind: 'extension', id: 'e' },
+    })
+    const other = createTestContainer({
+      parent: root,
+      owner: { kind: 'extension', id: 'f' },
+    })
     await start(root)
     await start(extension)
     await start(other)
     await resolve(extension, { client })
     await resolve(other, { client })
 
-    const replaced = client.replace({ dependsOn: { gateway: 'host.gateway' }, build: () => 'v2' }, { signal: timeout(root, 50) })
+    const replaced = client.replace({
+      dependsOn: { gateway: 'host.gateway' },
+      build: () => 'v2',
+    }, {
+      signal: timeout(root, 50),
+    })
     const rejection = replaced.catch((caught: unknown) => caught)
     await drained(root)
     advance(50)
@@ -476,7 +543,10 @@ describe('replace with a failed dependency', () => {
     const oldId = stateOf(app, llm).instanceId
     const signal = timeout(app, 50)
 
-    const replaced = llm.replace({ dependsOn: { gateway: 'airi.gateway' }, build: () => 'new' }, { signal })
+    const replaced = llm.replace({
+      dependsOn: { gateway: 'airi.gateway' },
+      build: () => 'new',
+    }, { signal })
     const settled = settledFlag(replaced)
     await drained(app)
     expect(settled()).toBe(true)
@@ -496,12 +566,21 @@ describe('replace with a failed dependency', () => {
     const app = createTestContainer()
     const llm = provide(app, 'airi.llm', () => 'old')
     const speechBuild = vi.fn(({ dependsOn }: { dependsOn: { llm: string } }) => `speech(${dependsOn.llm})`)
-    provide(app, 'voice.speech', { dependsOn: { llm }, build: speechBuild })
+    provide(app, 'voice.speech', {
+      dependsOn: { llm },
+      build: speechBuild,
+    })
     await start(app)
     const { signal, listeners } = trackedController()
 
-    const replaced = llm.replace({ dependsOn: { gateway: 'airi.gateway' }, build: () => 'new' }, { signal })
-    const unbounded = llm.replace({ dependsOn: { gateway: 'airi.gateway' }, build: () => 'newer' })
+    const replaced = llm.replace({
+      dependsOn: { gateway: 'airi.gateway' },
+      build: () => 'new',
+    }, { signal })
+    const unbounded = llm.replace({
+      dependsOn: { gateway: 'airi.gateway' },
+      build: () => 'newer',
+    })
     const settled = settledFlag(unbounded)
     // The newer replace supersedes the first one, so the first one resolves `false`.
     await expect(replaced).resolves.toBe(false)
@@ -528,11 +607,17 @@ describe('replace with a failed dependency', () => {
     const llm = provide(app, 'airi.llm', () => 'old')
     const error = new Error('no credentials')
     await provideFailed(app, 'airi.auth', error)
-    provide(app, 'airi.gateway', { dependsOn: { auth: 'airi.auth' }, build: () => 'gateway' })
+    provide(app, 'airi.gateway', {
+      dependsOn: { auth: 'airi.auth' },
+      build: () => 'gateway',
+    })
     await drained(app)
     const { signal, listeners } = trackedController()
 
-    const replaced = llm.replace({ dependsOn: { gateway: 'airi.gateway' }, build: () => 'new' }, { signal })
+    const replaced = llm.replace({
+      dependsOn: { gateway: 'airi.gateway' },
+      build: () => 'new',
+    }, { signal })
     const settled = settledFlag(replaced)
     await drained(app)
     expect(settled()).toBe(true)
@@ -546,7 +631,12 @@ describe('replace with a failed dependency', () => {
     const llm = provide(app, 'airi.llm', () => 'old')
     await provideFailed(app, 'airi.gateway', new Error('gateway down'))
 
-    await expect(llm.replace({ dependsOn: { gateway: optional('airi.gateway') }, build: ({ dependsOn }) => `new(${String(dependsOn.gateway)})` })).resolves.toBe(true)
+    await expect(llm.replace({
+      dependsOn: {
+        gateway: optional('airi.gateway'),
+      },
+      build: ({ dependsOn }) => `new(${String(dependsOn.gateway)})`,
+    })).resolves.toBe(true)
     await expect(resolve(app, { llm })).resolves.toEqual({ llm: 'new(undefined)' })
   })
 
@@ -557,21 +647,37 @@ describe('replace with a failed dependency', () => {
     provide(app, 'airi.gateway.local', () => 'local')
     await drained(app)
 
-    await expect(llm.replace({ dependsOn: { gateway: firstAvailable('airi.gateway.remote', 'airi.gateway.local') }, build: ({ dependsOn }) => `new(${dependsOn.gateway})` })).resolves.toBe(true)
+    await expect(llm.replace({
+      dependsOn: {
+        gateway: firstAvailable('airi.gateway.remote', 'airi.gateway.local'),
+      },
+      build: ({ dependsOn }) => `new(${dependsOn.gateway})`,
+    })).resolves.toBe(true)
     await expect(resolve(app, { llm })).resolves.toEqual({ llm: 'new(local)' })
   })
 
   it('rejects a per-container replacement when a dependency of a consumer unit failed. The old consumer units stay', async () => {
-    const root = createTestContainer({ owner: { kind: 'host' } })
-    const client = provide(root, 'host.client', { instances: 'per-container', build: () => 'v1' })
+    const root = createTestContainer({
+      owner: { kind: 'host' },
+    })
+    const client = provide(root, 'host.client', {
+      instances: 'per-container',
+      build: () => 'v1',
+    })
     const error = new Error('gateway down')
     await provideFailed(root, 'host.gateway', error)
-    const extension = createTestContainer({ parent: root, owner: { kind: 'extension', id: 'e' } })
+    const extension = createTestContainer({
+      parent: root,
+      owner: { kind: 'extension', id: 'e' },
+    })
     await start(extension)
     await resolve(extension, { client })
     const { signal, listeners } = trackedController()
 
-    const replaced = client.replace({ dependsOn: { gateway: 'host.gateway' }, build: () => 'v2' }, { signal })
+    const replaced = client.replace({
+      dependsOn: { gateway: 'host.gateway' },
+      build: () => 'v2',
+    }, { signal })
     const settled = settledFlag(replaced)
     await drained(root)
     expect(settled()).toBe(true)
@@ -584,9 +690,17 @@ describe('replace with a failed dependency', () => {
   })
 
   it('rejects a per-container replacement with the error of a consumer unit build that fails. The old consumer units stay', async () => {
-    const root = createTestContainer({ owner: { kind: 'host' } })
-    const client = provide(root, 'host.client', { instances: 'per-container', build: () => 'v1' })
-    const extension = createTestContainer({ parent: root, owner: { kind: 'extension', id: 'e' } })
+    const root = createTestContainer({
+      owner: { kind: 'host' },
+    })
+    const client = provide(root, 'host.client', {
+      instances: 'per-container',
+      build: () => 'v1',
+    })
+    const extension = createTestContainer({
+      parent: root,
+      owner: { kind: 'extension', id: 'e' },
+    })
     await start(root)
     await start(extension)
     await resolve(extension, { client })
@@ -605,7 +719,10 @@ describe('replace with a failed dependency', () => {
     await provideFailed(app, 'airi.gateway', new Error('gateway down'))
 
     const tx = transaction(app)
-    tx.replace(llm, { dependsOn: { gateway: 'airi.gateway' }, build: () => 'new' })
+    tx.replace(llm, {
+      dependsOn: { gateway: 'airi.gateway' },
+      build: () => 'new',
+    })
     await expect(tx.commit()).resolves.toBeUndefined()
     await drained(app)
     expect(graph(app).explain('airi.llm').replacement).toMatchObject({ phase: 'pending' })

@@ -14,7 +14,12 @@ import { findReentry, reportReentry } from '../reconciler/reentry'
 
 const visibleKinds: ReadonlySet<UnitNode['kind']> = new Set(['unit', 'invocation'])
 
-const transitionalPhases: ReadonlySet<string> = new Set(['building', 'starting', 'retrying', 'stopping'])
+const transitionalPhases: ReadonlySet<string> = new Set([
+  'building',
+  'starting',
+  'retrying',
+  'stopping',
+])
 
 /** The result of one settle check. `'waiting'` checks again at the next drain. */
 type SettleCheck = 'waiting' | { readonly kind: 'done' } | { readonly kind: 'failed', readonly errors: readonly unknown[] }
@@ -96,8 +101,12 @@ export function start(container: Container, options?: StartOptions): Promise<voi
       if (units.some(unit => transitionalPhases.has(unit.signals.phase())))
         return 'waiting'
 
-      const errors = units.flatMap(unit => unit.signals.phase() === 'failed' && unit.failure ? [unit.failure.error] : [])
-      return errors.length > 0 ? { kind: 'failed', errors } : 'waiting'
+      const errors = units.flatMap(unit => unit.signals.phase() === 'failed' && unit.failure
+        ? [unit.failure.error]
+        : [])
+      return errors.length > 0
+        ? { kind: 'failed', errors }
+        : 'waiting'
     }, signal, (reason) => {
       if (!isTimeoutReason(reason))
         return reason
@@ -166,7 +175,9 @@ async function stopAndWait(node: ContainerNode, signal: AbortSignal | undefined)
     })
 
     const stopped = (unit: UnitNode): boolean => unit.signals.instance() === undefined && !transitionalPhases.has(unit.signals.phase())
-    return waitUntilSettled(containers, units => units.every(stopped) ? { kind: 'done' } : 'waiting', signal, reason => recordAbortedWait(presentUnits(containers).filter(unit => !stopped(unit)), 'stop', reason))
+    return waitUntilSettled(containers, units => units.every(stopped)
+      ? { kind: 'done' }
+      : 'waiting', signal, reason => recordAbortedWait(presentUnits(containers).filter(unit => !stopped(unit)), 'stop', reason))
   })
 
   try {

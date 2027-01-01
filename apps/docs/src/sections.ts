@@ -16,13 +16,19 @@ export const SECTIONS: readonly Section[] = [
   { id: 'getting-started', n: '', label: 'page.nav.getting-started' },
   { id: 'features', n: '', label: 'page.nav.features' },
   { id: 'sandbox', n: '', label: 'page.nav.sandbox' },
-  ...SCENARIOS.map((s, i) => ({ id: s.id, n: String(i + 1).padStart(2, '0'), label: s.nav })),
+  ...SCENARIOS.map((s, i) => ({
+    id: s.id,
+    n: String(i + 1).padStart(2, '0'),
+    label: s.nav,
+  })),
   { id: 'cheat-sheet', n: '', label: 'page.nav.cheat-sheet' },
 ]
 
 /** The name of a section in the locale of the page. */
 export function labelOf(section: Section): string {
-  return section.n ? text(`chapters.${section.id}.nav`, section.label) : message(section.label)
+  return section.n
+    ? text(`chapters.${section.id}.nav`, section.label)
+    : message(section.label)
 }
 
 /** The section that the reader is in: the one that crosses a line a little above the middle of the screen. */

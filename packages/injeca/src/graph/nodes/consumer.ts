@@ -6,7 +6,12 @@ import { publishUnit } from './container'
 import { createUnit, setPhase } from './unit'
 
 /** The phases of a consumer unit that lead to a build outcome. */
-const waitingPhases: ReadonlySet<UnitPhase> = new Set<UnitPhase>(['pending', 'building', 'starting', 'retrying'])
+const waitingPhases: ReadonlySet<UnitPhase> = new Set<UnitPhase>([
+  'pending',
+  'building',
+  'starting',
+  'retrying',
+])
 
 /**
  * Returns the unit of a per-container registration for one consumer container. It creates the unit on first use.
@@ -63,8 +68,12 @@ export function ensureConsumerUnit(registration: UnitNode, container: ContainerN
  */
 export function demandConsumerUnit(registration: UnitNode, container: ContainerNode, subscription: object): UnitNode | undefined {
   const unit = ensureConsumerUnit(registration, container, subscription)
-  if (unit && !unit.signals.subscribers().has(subscription))
-    unit.signals.subscribers(new Set([...unit.signals.subscribers(), subscription]))
+  if (unit && !unit.signals.subscribers().has(subscription)) {
+    unit.signals.subscribers(new Set([
+      ...unit.signals.subscribers(),
+      subscription,
+    ]))
+  }
 
   return unit
 }

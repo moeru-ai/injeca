@@ -50,8 +50,13 @@ export function rebuild(unit: UnitNode, instance: InstanceNode, intent: StopInte
       // The old instance stops for the rebuild only now, so the observe stream gets the decision and the reason of the rebuild.
       if (outcome.kind === 'swapped' && unit.signals.phase() === 'running')
         enterStopping(unit, intent)
-      if (outcome.kind === 'failed' && unit.signals.present())
-        enterStopping(unit, { failure: { error: outcome.error }, reason: 'The rebuild failed. The old instance stops.', decision: intent.decision })
+      if (outcome.kind === 'failed' && unit.signals.present()) {
+        enterStopping(unit, {
+          failure: { error: outcome.error },
+          reason: 'The rebuild failed. The old instance stops.',
+          decision: intent.decision,
+        })
+      }
       unit.container.runtime.reconciler.markDirty(unit)
     },
   })

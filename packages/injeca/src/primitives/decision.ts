@@ -111,7 +111,9 @@ export interface HookRun {
 const issued = new WeakMap<object, HookRun>()
 
 function reasonFrom(options: DecisionOptions | undefined): { reason?: string } {
-  return options?.reason === undefined ? {} : { reason: options.reason }
+  return options?.reason === undefined
+    ? {}
+    : { reason: options.reason }
 }
 
 /** Creates the `decide` object of one run. */
@@ -130,31 +132,66 @@ export function createDecide(run: HookRun): Decide {
   }
 
   return Object.freeze({
-    handled: (options?: DecisionOptions) => issue<HandledDecision>({ kind: 'handled', ...reasonFrom(options) }),
-    rebuild: (options?: DecisionOptions) => issue<RebuildDecision>({ kind: 'rebuild', ...reasonFrom(options) }),
+    handled: (options?: DecisionOptions) => issue<HandledDecision>({
+      kind: 'handled',
+      ...reasonFrom(options),
+    }),
+    rebuild: (options?: DecisionOptions) => issue<RebuildDecision>({
+      kind: 'rebuild',
+      ...reasonFrom(options),
+    }),
     requeue: (options?: RequeueOptions) => issue<RequeueDecision>({
       kind: 'requeue',
       ...reasonFrom(options),
-      ...(options?.after === undefined ? {} : { after: options.after }),
-      ...(options?.backoff === undefined ? {} : { backoff: Object.freeze({ ...options.backoff }) }),
-      ...(options?.maxAttempts === undefined ? {} : { maxAttempts: options.maxAttempts }),
+      ...(options?.after === undefined
+        ? {}
+        : { after: options.after }),
+      ...(options?.backoff === undefined
+        ? {}
+        : {
+            backoff: Object.freeze({ ...options.backoff }),
+          }),
+      ...(options?.maxAttempts === undefined
+        ? {}
+        : { maxAttempts: options.maxAttempts }),
     }),
-    stop: (options?: DecisionOptions) => issue<StopDecision>({ kind: 'stop', ...reasonFrom(options) }),
-    fail: (error: unknown, options?: DecisionOptions) => issue<FailDecision>({ kind: 'fail', error, ...reasonFrom(options) }),
+    stop: (options?: DecisionOptions) => issue<StopDecision>({
+      kind: 'stop',
+      ...reasonFrom(options),
+    }),
+    fail: (error: unknown, options?: DecisionOptions) => issue<FailDecision>({
+      kind: 'fail',
+      error,
+      ...reasonFrom(options),
+    }),
   })
 }
 
 const validKinds: Readonly<Record<UnitHook, ReadonlySet<DecisionKind>>> = {
   'start': new Set(['handled', 'requeue', 'stop', 'fail']),
   'stop': new Set(['handled', 'fail']),
-  'dependency-change': new Set(['handled', 'rebuild', 'requeue', 'stop', 'fail']),
-  'dependency-status-change': new Set(['handled', 'rebuild', 'requeue', 'stop', 'fail']),
+  'dependency-change': new Set([
+    'handled',
+    'rebuild',
+    'requeue',
+    'stop',
+    'fail',
+  ]),
+  'dependency-status-change': new Set([
+    'handled',
+    'rebuild',
+    'requeue',
+    'stop',
+    'fail',
+  ]),
 }
 
 /** The decision for `undefined`. A `dependency-change` handler without a decision gets the default: rebuild. */
 export function defaultDecision(run: HookRun): Decision {
   const decide = createDecide(run)
-  return run.hook === 'dependency-change' ? decide.rebuild() : decide.handled()
+  return run.hook === 'dependency-change'
+    ? decide.rebuild()
+    : decide.handled()
 }
 
 /**
@@ -164,7 +201,9 @@ export function defaultDecision(run: HookRun): Decision {
  * @throws {InvalidDecisionError} when another run created the decision, or when the hook does not accept its kind.
  */
 export function validateDecision(run: HookRun, value: unknown): Decision | undefined {
-  const owner = typeof value === 'object' && value !== null ? issued.get(value) : undefined
+  const owner = typeof value === 'object' && value !== null
+    ? issued.get(value)
+    : undefined
   if (!owner)
     return undefined
   if (owner !== run)

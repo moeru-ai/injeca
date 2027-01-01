@@ -15,7 +15,9 @@ describe('transactions', () => {
     const { records } = collectRecords(app)
     const tx = transaction(app)
 
-    tx.declare(statusKitKey, { dependsOn: { character: characterKey } })
+    tx.declare(statusKitKey, {
+      dependsOn: { character: characterKey },
+    })
     // The dependent comes first. The commit builds its dependency of the same transaction first.
     tx.provide(statusKitKey, {
       build: ({ dependsOn, on }) => {
@@ -34,16 +36,26 @@ describe('transactions', () => {
       })
       return 'character'
     })
-    expect(graph(app).units()).toEqual([expect.objectContaining({ key: 'kit.status', phase: 'declared' }), expect.objectContaining({ key: 'airi.character', phase: 'declared' })])
+    expect(graph(app).units()).toEqual([
+      expect.objectContaining({ key: 'kit.status', phase: 'declared' }),
+      expect.objectContaining({ key: 'airi.character', phase: 'declared' }),
+    ])
     expect(stateOf(app, statusKitKey).phase).toBeUndefined()
 
     await tx.commit()
     await drained(app)
-    expect(events).toEqual(['build character', 'build status (character)', 'start character', 'start status'])
+    expect(events).toEqual([
+      'build character',
+      'build status (character)',
+      'start character',
+      'start status',
+    ])
     expect(phaseOf(app, statusKitKey)).toBe('running')
 
     // Both units go to `starting` in one batch, before any of them runs.
-    const phases = records.flatMap(record => record.type === 'phase' && (record.to === 'starting' || record.to === 'running') ? [`${record.key} ${record.to}`] : [])
+    const phases = records.flatMap(record => record.type === 'phase' && (record.to === 'starting' || record.to === 'running')
+      ? [`${record.key} ${record.to}`]
+      : [])
     expect(phases.slice(0, 2).sort()).toEqual(['airi.character starting', 'kit.status starting'])
     expect(phases.slice(2)).toEqual(['airi.character running', 'kit.status running'])
   })
@@ -114,7 +126,10 @@ describe('transactions', () => {
     const app = createTestContainer()
     await start(app)
     const tx = transaction(app)
-    tx.provide(statusKitKey, { dependsOn: { character: characterKey }, build: ({ dependsOn }) => dependsOn.character })
+    tx.provide(statusKitKey, {
+      dependsOn: { character: characterKey },
+      build: ({ dependsOn }) => dependsOn.character,
+    })
     await tx.commit()
     expect(phaseOf(app, statusKitKey)).toBe('pending')
 
@@ -171,7 +186,10 @@ describe('transactions', () => {
     const app = createTestContainer()
     const character = provide(app, characterKey, () => 'old')
     const dependent = vi.fn(({ dependsOn }: { dependsOn: { character: string } }) => dependsOn.character)
-    provide(app, statusKitKey, { dependsOn: { character }, build: dependent })
+    provide(app, statusKitKey, {
+      dependsOn: { character },
+      build: dependent,
+    })
     await start(app)
     const oldId = stateOf(app, character).instanceId
 
@@ -180,7 +198,9 @@ describe('transactions', () => {
     await tx.commit()
     await drained(app)
     expect(stateOf(app, character).instanceId).not.toBe(oldId)
-    expect(dependent).toHaveBeenLastCalledWith(expect.objectContaining({ dependsOn: { character: 'new' } }))
+    expect(dependent).toHaveBeenLastCalledWith(expect.objectContaining({
+      dependsOn: { character: 'new' },
+    }))
     // The registration stays current after the transaction replaced it.
     await expect(character.replace(() => 'newer')).resolves.toBe(true)
 
@@ -273,8 +293,13 @@ describe('declare reserves the key (G5)', () => {
 
   it('puts a provider of an exclusive key in another container of the area in conflict until the abort', async () => {
     const kitKey = defineKey<string>('kit.exclusive', { exclusive: true })
-    const root = createTestContainer({ owner: { kind: 'host' } })
-    const child = createTestContainer({ parent: root, owner: { kind: 'extension' } })
+    const root = createTestContainer({
+      owner: { kind: 'host' },
+    })
+    const child = createTestContainer({
+      parent: root,
+      owner: { kind: 'extension' },
+    })
     await start(root)
     await start(child)
     const build = vi.fn(() => 'child kit')
@@ -285,7 +310,16 @@ describe('declare reserves the key (G5)', () => {
     await drained(root)
     expect(phaseOf(child, kitKey)).toBe('conflict')
     expect(build).not.toHaveBeenCalled()
-    expect(graph(child).explain(kitKey)?.blockers).toEqual([{ kind: 'conflict', key: 'kit.exclusive', owners: [{ kind: 'host' }, { kind: 'extension' }] }])
+    expect(graph(child).explain(kitKey)?.blockers).toEqual([
+      {
+        kind: 'conflict',
+        key: 'kit.exclusive',
+        owners: [
+          { kind: 'host' },
+          { kind: 'extension' },
+        ],
+      },
+    ])
 
     await tx.abort()
     await drained(root)
@@ -294,8 +328,13 @@ describe('declare reserves the key (G5)', () => {
 
   it('keeps the conflict after the commit, because both declarations are published', async () => {
     const kitKey = defineKey<string>('kit.exclusive', { exclusive: true })
-    const root = createTestContainer({ owner: { kind: 'host' } })
-    const child = createTestContainer({ parent: root, owner: { kind: 'extension' } })
+    const root = createTestContainer({
+      owner: { kind: 'host' },
+    })
+    const child = createTestContainer({
+      parent: root,
+      owner: { kind: 'extension' },
+    })
     await start(root)
     await start(child)
     const tx = transaction(root)
@@ -347,7 +386,9 @@ describe('commit with a signal', () => {
     const tx = transaction(app)
     tx.provide('airi.llm', build)
 
-    await expect(tx.commit({ signal: AbortSignal.abort('closed') })).rejects.toBe('closed')
+    await expect(tx.commit({
+      signal: AbortSignal.abort('closed'),
+    })).rejects.toBe('closed')
     await drained(app)
     expect(build).not.toHaveBeenCalled()
     expect(graph(app).units()).toEqual([])

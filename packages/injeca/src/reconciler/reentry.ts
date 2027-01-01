@@ -53,7 +53,9 @@ function findCleanup(context: CleanupContext, signal: AbortSignal | undefined, c
   }
 
   for (let frame = context.current(); frame; frame = frame.parent) {
-    const unit = frame.active ? frameUnits.get(frame) : undefined
+    const unit = frame.active
+      ? frameUnits.get(frame)
+      : undefined
     if (unit && covers(unit, unit.signals.instance()))
       return { unit }
   }
@@ -111,7 +113,9 @@ export function findReentry(target: ContainerNode, call: 'stop' | 'dispose', sig
   if (found)
     return found
 
-  return context.isActive(target) ? { unit: undefined } : undefined
+  return context.isActive(target)
+    ? { unit: undefined }
+    : undefined
 }
 
 /**
@@ -134,7 +138,9 @@ const actions: Readonly<Record<ReentrantCall, string>> = { stop: 'stop', dispose
  */
 export function reportReentry(target: ContainerNode, call: ReentrantCall, reentry: Reentry, subject = describeOwner(target)): void {
   const { unit } = reentry
-  const source = unit ? `The cleanup of '${unit.name}' in ${describeOwner(unit.container)}` : `A container effect in ${describeOwner(target)}`
+  const source = unit
+    ? `The cleanup of '${unit.name}' in ${describeOwner(unit.container)}`
+    : `A container effect in ${describeOwner(target)}`
   const reason = `${source} called ${call}() of ${subject}, and the wait includes that cleanup. injeca resolved the call at once. The ${actions[call]} continues.`
 
   target.api.logger.warn(reason)

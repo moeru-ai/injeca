@@ -39,40 +39,176 @@ export interface HeroUnit {
 const at = (z: number, cells: readonly (readonly [number, number])[]): Cell[] => cells.map(([x, y]) => [x, y, z])
 
 export const UNITS: readonly HeroUnit[] = [
-  { id: 'config', role: 'Loads configuration from disk.', needs: [], cells: at(0, [[0, 2], [1, 2], [1, 1]]) },
-  { id: 'tts', role: 'Synthesizes speech from text.', needs: [], cells: at(0, [[2, 0], [2, 1], [2, 2]]) },
-  { id: 'llm', role: 'Language model client.', needs: [], cells: at(0, [[0, 0], [1, 0], [0, 1]]) },
-  { id: 'memory', role: 'Persists conversation history.', needs: [], cells: at(1, [[0, 0], [1, 0], [2, 0]]) },
-  { id: 'window', role: 'Main application window.', needs: ['config'], cells: at(1, [[0, 2], [0, 1], [1, 1]]) },
-  { id: 'tray', role: 'System tray icon and menu.', needs: ['config'], cells: at(1, [[1, 2], [2, 2], [2, 1]]) },
-  { id: 'speech', role: 'Speaks assistant replies aloud.', needs: ['tts'], cells: at(2, [[0, 0], [1, 0], [2, 0], [0, 1], [0, 2]]) },
-  { id: 'chat', role: 'Manages model turns and conversation threads.', needs: ['llm', 'memory'], cells: at(2, [[1, 1], [2, 1], [1, 2], [2, 2]]) },
-  { id: 'telemetry', role: 'Reports usage metrics. Not needed by app.', needs: ['config'], unused: true, cells: at(0, [[0, 0], [1, 0], [2, 0], [1, 1]]) },
-  { id: 'devtools', role: 'Inspector panel. Not needed by app.', needs: [], unused: true, cells: at(0, [[0, 0], [1, 0]]) },
-  { id: 'vision', role: 'Captures screen context. Not needed by app.', needs: ['llm'], unused: true, cells: at(0, [[0, 0], [1, 0], [1, 1], [2, 1]]) },
-  { id: 'updater', role: 'Checks for application updates. Not needed by app.', needs: ['config'], unused: true, cells: at(0, [[0, 0]]) },
+  {
+    id: 'config',
+    role: 'Loads configuration from disk.',
+    needs: [],
+    cells: at(0, [
+      [0, 2],
+      [1, 2],
+      [1, 1],
+    ]),
+  },
+  {
+    id: 'tts',
+    role: 'Synthesizes speech from text.',
+    needs: [],
+    cells: at(0, [
+      [2, 0],
+      [2, 1],
+      [2, 2],
+    ]),
+  },
+  {
+    id: 'llm',
+    role: 'Language model client.',
+    needs: [],
+    cells: at(0, [
+      [0, 0],
+      [1, 0],
+      [0, 1],
+    ]),
+  },
+  {
+    id: 'memory',
+    role: 'Persists conversation history.',
+    needs: [],
+    cells: at(1, [
+      [0, 0],
+      [1, 0],
+      [2, 0],
+    ]),
+  },
+  {
+    id: 'window',
+    role: 'Main application window.',
+    needs: ['config'],
+    cells: at(1, [
+      [0, 2],
+      [0, 1],
+      [1, 1],
+    ]),
+  },
+  {
+    id: 'tray',
+    role: 'System tray icon and menu.',
+    needs: ['config'],
+    cells: at(1, [
+      [1, 2],
+      [2, 2],
+      [2, 1],
+    ]),
+  },
+  {
+    id: 'speech',
+    role: 'Speaks assistant replies aloud.',
+    needs: ['tts'],
+    cells: at(2, [
+      [0, 0],
+      [1, 0],
+      [2, 0],
+      [0, 1],
+      [0, 2],
+    ]),
+  },
+  {
+    id: 'chat',
+    role: 'Manages model turns and conversation threads.',
+    needs: ['llm', 'memory'],
+    cells: at(2, [
+      [1, 1],
+      [2, 1],
+      [1, 2],
+      [2, 2],
+    ]),
+  },
+  {
+    id: 'telemetry',
+    role: 'Reports usage metrics. Not needed by app.',
+    needs: ['config'],
+    unused: true,
+    cells: at(0, [
+      [0, 0],
+      [1, 0],
+      [2, 0],
+      [1, 1],
+    ]),
+  },
+  {
+    id: 'devtools',
+    role: 'Inspector panel. Not needed by app.',
+    needs: [],
+    unused: true,
+    cells: at(0, [
+      [0, 0],
+      [1, 0],
+    ]),
+  },
+  {
+    id: 'vision',
+    role: 'Captures screen context. Not needed by app.',
+    needs: ['llm'],
+    unused: true,
+    cells: at(0, [
+      [0, 0],
+      [1, 0],
+      [1, 1],
+      [2, 1],
+    ]),
+  },
+  {
+    id: 'updater',
+    role: 'Checks for application updates. Not needed by app.',
+    needs: ['config'],
+    unused: true,
+    cells: at(0, [
+      [0, 0],
+    ]),
+  },
 ]
 
 /** The entry of the graph: the call of resolve(). It is not a unit. What it returns, all four together, is app. */
-export const ENTRY = { id: 'app', needs: ['window', 'tray', 'speech', 'chat'] } as const
+export const ENTRY = {
+  id: 'app',
+  needs: ['window', 'tray', 'speech', 'chat'],
+} as const
 
 export const byId = (id: string): HeroUnit => UNITS.find(unit => unit.id === id)!
 export function usedBy(id: string): string[] {
   return [
     ...UNITS.filter(unit => unit.needs.includes(id)).map(unit => unit.id),
-    ...(ENTRY.needs.includes(id as never) ? [ENTRY.id] : []),
+    ...(ENTRY.needs.includes(id as never)
+      ? [ENTRY.id]
+      : []),
   ]
 }
 
 /** The order of the provide() calls, across many modules. It is the order of the registry. */
-export const REGISTERED: readonly string[] = ['config', 'telemetry', 'llm', 'chat', 'devtools', 'tts', 'speech', 'window', 'vision', 'memory', 'tray', 'updater']
+export const REGISTERED: readonly string[] = [
+  'config',
+  'telemetry',
+  'llm',
+  'chat',
+  'devtools',
+  'tts',
+  'speech',
+  'window',
+  'vision',
+  'memory',
+  'tray',
+  'updater',
+]
 
 /** What the entry needs, level by level from the entry: [window, tray, speech, chat], then [config, tts, llm, memory]. */
 export const LEVELS: readonly (readonly string[])[] = (() => {
-  const levels: string[][] = [[...ENTRY.needs]]
+  const levels: string[][] = [
+    [...ENTRY.needs],
+  ]
   const seen = new Set<string>(ENTRY.needs)
   while (true) {
-    const next = [...new Set(levels.at(-1)!.flatMap(id => byId(id).needs))].filter(id => !seen.has(id))
+    const next = [
+      ...new Set(levels.at(-1)!.flatMap(id => byId(id).needs)),
+    ].filter(id => !seen.has(id))
     if (next.length === 0)
       return levels
     next.forEach(id => seen.add(id))
@@ -104,7 +240,10 @@ const PIECES: Readonly<Record<string, { readonly hue: number, readonly deep: boo
 
 export function colorOf(id: string): string | undefined {
   const piece = PIECES[id]
-  return piece && chromaticColorFrom(piece.hue, { shade: piece.deep ? 400 : 300, saturation: 70 }).toHex()
+  return piece && chromaticColorFrom(piece.hue, {
+    shade: piece.deep ? 400 : 300,
+    saturation: 70,
+  }).toHex()
 }
 
 export const NEEDED = BATCH_OF.size
@@ -119,4 +258,12 @@ export const STEPS = [
 ] as const
 
 /** The start of each moment of the loop, in milliseconds. */
-export const TIMES = { registered: 0, asked: 2200, solved: 4400, built: 7200, app: 10600, stopped: 13400, end: 16600 } as const
+export const TIMES = {
+  registered: 0,
+  asked: 2200,
+  solved: 4400,
+  built: 7200,
+  app: 10600,
+  stopped: 13400,
+  end: 16600,
+} as const

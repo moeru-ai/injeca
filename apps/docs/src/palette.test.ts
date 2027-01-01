@@ -14,7 +14,10 @@ describe('palette', () => {
       }
     })
 
-    for (const hue of [...STATE_HUES, ...CHAPTER_HUES]) {
+    for (const hue of [
+      ...STATE_HUES,
+      ...CHAPTER_HUES,
+    ]) {
       it(`reads in the ${theme} theme at hue ${hue}`, () => {
         const tokens = accent('x', hue, theme)
         for (const ground of GROUNDS[theme])

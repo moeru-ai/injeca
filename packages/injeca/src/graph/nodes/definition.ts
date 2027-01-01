@@ -36,7 +36,9 @@ export function readDefinition(name: string, option: unknown, inherit?: { readon
   try {
     const object: { build?: unknown, dependsOn?: unknown, metadata?: unknown, instances?: unknown, visibility?: unknown, maxAttempts?: unknown, timeouts?: unknown, onTimeout?: unknown } = typeof option === 'function'
       ? { build: option }
-      : typeof option === 'object' && option !== null ? option : {}
+      : typeof option === 'object' && option !== null
+        ? option
+        : {}
     build = object.build
     dependsOn = object.dependsOn
     metadata = object.metadata
@@ -58,8 +60,12 @@ export function readDefinition(name: string, option: unknown, inherit?: { readon
     edges: readEdges(name, dependsOn),
     build: build as BuildFunction,
     metadata: readMetadata(name, metadata, inherit?.metadata),
-    instances: instances === 'per-container' ? 'per-container' : 'shared',
-    visibility: visibility === 'parent' ? 'parent' : 'local',
+    instances: instances === 'per-container'
+      ? 'per-container'
+      : 'shared',
+    visibility: visibility === 'parent'
+      ? 'parent'
+      : 'local',
     policy: readPolicy(`'${name}'`, policy, inherit?.policy),
   }
 }

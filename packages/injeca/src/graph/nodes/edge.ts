@@ -11,8 +11,12 @@ function edgeOf(name: string, candidates: readonly string[], optional: boolean, 
     candidates,
     optional,
     fallback,
-    ...(condition ? { condition } : {}),
-    ...(candidateConditions ? { candidateConditions } : {}),
+    ...(condition
+      ? { condition }
+      : {}),
+    ...(candidateConditions
+      ? { candidateConditions }
+      : {}),
   })
 }
 

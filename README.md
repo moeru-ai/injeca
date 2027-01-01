@@ -326,7 +326,9 @@ Pass the `signal` of the cleanup to the call, so that injeca knows the caller. T
 ```ts
 import { createContainer, dispose, provide } from 'injeca'
 
-const plugin = createContainer({ owner: { kind: 'plugin', id: 'window' } })
+const plugin = createContainer({
+  owner: { kind: 'plugin', id: 'window' }
+})
 
 provide(plugin, 'plugin:window', ({ on }) => {
   const window = createWindow()
@@ -378,7 +380,12 @@ provide(container, 'llm', {
         // but it is not available, so units that require it stay `pending`.
         return decide.requeue({
           // 500 ms, then 1 s, 2 s, and so on, up to 30 s. jitter takes up to 20% away.
-          backoff: { kind: 'exponential', initial: 500, max: 30_000, jitter: 0.2 },
+          backoff: {
+            kind: 'exponential',
+            initial: 500,
+            max: 30_000,
+            jitter: 0.2
+          },
           // A value on the decision wins over the unit and the container.
           maxAttempts: 5,
           reason: `connect failed on attempt ${attempt}: ${String(error)}`,
@@ -431,7 +438,9 @@ Set `timeouts` on the container or on the unit, and `onTimeout` to decide what h
 import { createContainer, provide } from 'injeca'
 
 // Each stop of each unit in this container may take 5 s.
-const container = createContainer({ timeouts: { stop: 5_000 } })
+const container = createContainer({
+  timeouts: { stop: 5_000 }
+})
 
 provide(container, 'tts', {
   // A unit value overrides the container value.
@@ -472,7 +481,9 @@ const llm = provide(container, 'llm', () => createLlmClient())
 
 try {
   // A missing provider or a dependency cycle keeps start() waiting. The signal ends the wait.
-  await start(container, { signal: timeout(container, 10_000) })
+  await start(container, {
+    signal: timeout(container, 10_000)
+  })
 }
 catch (error) {
   // StartTimeoutError explains each unit that is not running.
@@ -484,12 +495,16 @@ catch (error) {
 // In a request handler: give up when the client goes away, or after 5 s.
 // On a timeout, resolve() rejects with WaitTimeoutError.
 export async function handle(request: Request) {
-  const { llm: client } = await resolve(container, { llm }, { signal: withTimeout(request.signal, 5_000, container) })
+  const { llm: client } = await resolve(container, { llm }, {
+    signal: withTimeout(request.signal, 5_000, container)
+  })
   return client.chat(await request.text())
 }
 
 // stop() rejects with the reason after 5 s. The container is still stopped.
-await stop(container, { signal: timeout(container, 5_000) })
+await stop(container, {
+  signal: timeout(container, 5_000)
+})
 ```
 
 - `timeout(container, ms)` aborts after `ms` on the clock of the container, with a `DOMException` named `TimeoutError`. Tests with a [manual clock](#built-for-testing) control it. `AbortSignal.timeout()` does not use the container clock.
@@ -616,7 +631,12 @@ provide(container, 'speech', {
 
 ```ts
 try {
-  await extension.replace({ dependsOn: { gateway: gatewayKey }, build: createExtension }, { signal: timeout(container, 5_000) })
+  await extension.replace({
+    dependsOn: { gateway: gatewayKey },
+    build: createExtension
+  }, {
+    signal: timeout(container, 5_000)
+  })
 }
 catch (error) {
   if (error instanceof WaitTimeoutError)
@@ -745,10 +765,15 @@ import type { ProviderInfo } from 'injeca'
 
 import { createContainer, defineKey, firstAvailable, optional, provide, where } from 'injeca'
 
-const container = createContainer({ owner: { kind: 'host' } })
+const container = createContainer({
+  owner: { kind: 'host' }
+})
 
 // metadata is a frozen record on any registration. Conditions and graph queries read it.
-const panelKey = provide(container, 'whiteboard:panel', { metadata: { version: '2.1.0' }, build: () => createPanel() })
+const panelKey = provide(container, 'whiteboard:panel', {
+  metadata: { version: '2.1.0' },
+  build: () => createPanel()
+})
 const themeKey = defineKey<Theme>('ui:theme')
 const remoteLlmKey = defineKey<LlmClient>('airi.llm.remote')
 const localLlmKey = defineKey<LlmClient>('airi.llm.local')
@@ -853,7 +878,9 @@ const chat = provide(container, 'chat', {
 
 // notes uses llm as optional, so the status of llm does not change the status of notes.
 provide(container, 'notes', {
-  dependsOn: { llm: optional(llm) },
+  dependsOn: {
+    llm: optional(llm)
+  },
   build: ({ dependsOn }) => createNotes(dependsOn.llm?.value),
 })
 
@@ -865,7 +892,10 @@ const stopWatching = watch(container, chat, ({ phase, status, reason }) => {
 })
 
 // waitFor() waits for a status. The signal ends the wait with WaitTimeoutError.
-await waitFor(container, chat, { status: 'ready', signal: timeout(container, 5_000) })
+await waitFor(container, chat, {
+  status: 'ready',
+  signal: timeout(container, 5_000)
+})
 stopWatching()
 ```
 - `degraded` means that calls still complete, at lower quality.
@@ -937,7 +967,10 @@ await start(host)
 
 const plugin = createContainer({ parent: host })
 // The plugin resolves llm from the host.
-provide(plugin, 'plugin:chat', { dependsOn: { llm }, build: ({ dependsOn }) => createChat(dependsOn.llm) })
+provide(plugin, 'plugin:chat', {
+  dependsOn: { llm },
+  build: ({ dependsOn }) => createChat(dependsOn.llm)
+})
 await start(plugin)
 
 // Stops and withdraws all units of the plugin. The host keeps running.
@@ -956,7 +989,9 @@ const themeKey = defineKey<Theme>('ui:theme')
 const llmKey = defineKey<LlmClient>('airi.llm')
 
 // owner is a serializable record. Graph queries and conditions read it.
-const host = createContainer({ owner: { kind: 'host' } })
+const host = createContainer({
+  owner: { kind: 'host' }
+})
 provide(host, themeKey, () => createTheme('light'))
 provide(host, llmKey, () => createLlmClient())
 await start(host)
@@ -981,7 +1016,9 @@ effect(plugin, () => () => console.info('plugin cleaned up'))
 
 // A child does not start with its parent, so you can register all its units first.
 // The signal makes start() reject with StartTimeoutError, which explains each unit that is not running.
-await start(plugin, { signal: timeout(plugin, 10_000) })
+await start(plugin, {
+  signal: timeout(plugin, 10_000)
+})
 
 // Stops the units, withdraws the registrations, and runs the effects.
 // A disposed container cannot be used again.
@@ -1013,13 +1050,27 @@ import { createContainer, defineKey, provide } from 'injeca'
 
 const memoryKitKey = defineKey<MemoryKit>('airi.memory-kit')
 
-const host = createContainer({ owner: { kind: 'host' } })
-const pluginA = createContainer({ parent: host, owner: { kind: 'plugin', id: 'a' } })
-const pluginB = createContainer({ parent: host, owner: { kind: 'plugin', id: 'b' } })
+const host = createContainer({
+  owner: { kind: 'host' }
+})
+const pluginA = createContainer({
+  parent: host,
+  owner: { kind: 'plugin', id: 'a' }
+})
+const pluginB = createContainer({
+  parent: host,
+  owner: { kind: 'plugin', id: 'b' }
+})
 
 // pluginA owns the memory kit. The host and pluginB can resolve it too.
-provide(pluginA, memoryKitKey, { visibility: 'parent', build: () => createMemoryKit() })
-provide(pluginB, 'b:session', { dependsOn: { memory: memoryKitKey }, build: ({ dependsOn }) => startSession(dependsOn.memory) })
+provide(pluginA, memoryKitKey, {
+  visibility: 'parent',
+  build: () => createMemoryKit()
+})
+provide(pluginB, 'b:session', {
+  dependsOn: { memory: memoryKitKey },
+  build: ({ dependsOn }) => startSession(dependsOn.memory)
+})
 ```
 
 - The registration stays in its container. That container owns it, and `dispose(pluginA)` withdraws it. Its own dependencies resolve from that container. This is also true for a per-container registration.
@@ -1041,7 +1092,9 @@ Register it with `instances: 'per-container'`. Then `build` runs once for each c
 ```ts
 import { createContainer, provide } from 'injeca'
 
-const host = createContainer({ owner: { kind: 'host' } })
+const host = createContainer({
+  owner: { kind: 'host' }
+})
 
 provide(host, 'host:client', {
   instances: 'per-container',
@@ -1106,7 +1159,10 @@ await start(container)
 
 const tx = transaction(container)
 const memory = tx.provide('plugin:memory', () => createMemory())
-tx.provide('plugin:agent', { dependsOn: { memory }, build: ({ dependsOn }) => createAgent(dependsOn.memory) })
+tx.provide('plugin:agent', {
+  dependsOn: { memory },
+  build: ({ dependsOn }) => createAgent(dependsOn.memory)
+})
 
 // Builds both units. Publishes both in one batch, or nothing when a build fails.
 await tx.commit()
@@ -1129,12 +1185,17 @@ const tx = transaction(container)
 
 // declare() reserves a key before its build is known, for example while the plugin loads.
 // Graph queries show it as `declared`. Consumers cannot resolve it yet.
-tx.declare(agentKey, { dependsOn: { memory: memoryKey } })
+tx.declare(agentKey, {
+  dependsOn: { memory: memoryKey }
+})
 // An optional declaration does not need a provide. Without one, the commit drops it.
 tx.declare(toolsKey, { optional: true })
 
 // The units of one transaction can use each other. The order of the calls does not matter.
-tx.provide(agentKey, { dependsOn: { memory: memoryKey }, build: ({ dependsOn }) => createAgent(dependsOn.memory) })
+tx.provide(agentKey, {
+  dependsOn: { memory: memoryKey },
+  build: ({ dependsOn }) => createAgent(dependsOn.memory)
+})
 tx.provide(memoryKey, () => createMemory())
 
 try {
@@ -1171,7 +1232,10 @@ import { createContainer, defineKey, graph, provide, start } from 'injeca'
 
 const container = createContainer()
 const llm = defineKey<LlmClient>('llm')
-const chat = provide(container, 'chat', { dependsOn: { llm }, build: ({ dependsOn }) => createChat(dependsOn.llm) })
+const chat = provide(container, 'chat', {
+  dependsOn: { llm },
+  build: ({ dependsOn }) => createChat(dependsOn.llm)
+})
 
 // Why is chat not running?
 // → { phase: 'pending', blockers: [{ kind: 'not-started' }, { kind: 'missing-provider', key: 'llm', ... }] }
@@ -1232,7 +1296,9 @@ import { createContainer, createLoggLogger, createNoopLogger, injeca } from 'inj
 
 const app = createContainer({ logging: true }) // writes PROVIDE, RUN, HOOK OnStart, RUNNING, and the other lines
 const plugin = createContainer({ parent: app, logging: false }) // a child uses the value of its parent, unless it sets its own
-const quiet = createContainer({ logger: createNoopLogger() }) // also no warnings, for tests
+const quiet = createContainer({
+  logger: createNoopLogger()
+}) // also no warnings, for tests
 
 injeca.getContainer().logging = true // the global container
 injeca.setLogger(createLoggLogger(logg)) // a logger from @guiiai/logg
@@ -1276,7 +1342,9 @@ const container = createContainer({ clock })
 
 provide(container, 'device', ({ on }) => {
   // The first attempt asks for a retry after 1 s.
-  on('start', ({ decide, attempt }) => attempt === 1 ? decide.requeue({ after: 1_000 }) : undefined)
+  on('start', ({ decide, attempt }) => attempt === 1
+    ? decide.requeue({ after: 1_000 })
+    : undefined)
   return createDevice()
 })
 
@@ -1296,7 +1364,10 @@ import { createContainer, provide, start, stop } from 'injeca'
 import { drained, manualClock } from 'injeca/testing'
 
 const { clock, advance } = manualClock()
-const container = createContainer({ clock, timeouts: { stop: 1_000 } })
+const container = createContainer({
+  clock,
+  timeouts: { stop: 1_000 }
+})
 
 provide(container, 'tray', ({ on }) => {
   on('stop', () => new Promise(() => {})) // never settles

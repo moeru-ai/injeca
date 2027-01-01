@@ -64,12 +64,19 @@ export const edgeId = (edge: LabEdge): string => `${edge.from}->${edge.to}`
 
 /** The node id of a unit: its key in the host container, or `<owner id>/<key>` in another container. */
 export function nodeIdOf(owner: OwnerRecord, key: string): string {
-  return typeof owner.id === 'string' ? `${owner.id}/${key}` : key
+  return typeof owner.id === 'string'
+    ? `${owner.id}/${key}`
+    : key
 }
 
 function splitNodeId(id: string): { readonly owner?: string, readonly key: string } {
   const at = id.indexOf('/')
-  return at < 0 ? { key: id } : { owner: id.slice(0, at), key: id.slice(at + 1) }
+  return at < 0
+    ? { key: id }
+    : {
+        owner: id.slice(0, at),
+        key: id.slice(at + 1),
+      }
 }
 
 const PHASE_TONE: Partial<Record<UnitPhase, LogLine['tone']>> = {
@@ -126,9 +133,17 @@ export interface LabOptions {
 export function createLab(initialEdges: readonly LabEdge[], options: LabOptions = {}): Lab {
   let edges = initialEdges
   const { clock, advance } = manualClock()
-  const host = createContainer({ ...(options.clock === 'system' ? {} : { clock }), logger: createNoopLogger(), owner: { kind: 'host' } })
+  const host = createContainer({
+    ...(options.clock === 'system'
+      ? {}
+      : { clock }),
+    logger: createNoopLogger(),
+    owner: { kind: 'host' },
+  })
   const listeners = new Set<() => void>()
-  const containers = new Map<string | undefined, Container>([[undefined, host]])
+  const containers = new Map<string | undefined, Container>([
+    [undefined, host],
+  ])
   const frames: Frame[] = []
   const calls = new Map<string, CallView>()
   let now = 0
@@ -153,7 +168,9 @@ export function createLab(initialEdges: readonly LabEdge[], options: LabOptions 
   // For example, a unit with an optional dependency builds once without it, and again when it runs.
   let bases: Map<string, number> | undefined
   const shown = (node: string, version: number | undefined): number | undefined =>
-    version === undefined ? undefined : version - (bases?.get(node) ?? 0)
+    version === undefined
+      ? undefined
+      : version - (bases?.get(node) ?? 0)
 
   // Records wait until the step, so that their versions use the bases of the first frame.
   let pending: { readonly node: string, readonly version: number | undefined, readonly body: string, readonly tone: LogLine['tone'] }[] = []
@@ -164,18 +181,32 @@ export function createLab(initialEdges: readonly LabEdge[], options: LabOptions 
     switch (record.type) {
       case 'phase':
         // A replayed record has no `from`. The first frame shows that state.
-        if (record.from !== undefined)
-          push(`${record.from} → ${record.to}${record.decision ? ` (${record.decision})` : ''}`, PHASE_TONE[record.to] ?? 'quiet')
+        if (record.from !== undefined) {
+          push(`${record.from} → ${record.to}${record.decision
+            ? ` (${record.decision})`
+            : ''}`, PHASE_TONE[record.to] ?? 'quiet')
+        }
         break
       case 'status':
-        if (record.from !== undefined)
-          push(`${record.from} → ${record.to}`, record.to === 'ready' ? 'good' : record.to === 'degraded' ? 'activity' : 'bad')
+        if (record.from !== undefined) {
+          push(`${record.from} → ${record.to}`, record.to === 'ready'
+            ? 'good'
+            : record.to === 'degraded'
+              ? 'activity'
+              : 'bad')
+        }
         break
       case 'ignored':
-        push(`${record.call}() was ignored${record.reason ? `: ${record.reason}` : ''}`, 'bad')
+        push(`${record.call}() was ignored${record.reason
+          ? `: ${record.reason}`
+          : ''}`, 'bad')
         break
       case 'decision':
-        push(`${record.hook} returned ${record.decision}${record.decision === 'requeue' ? `, attempt ${record.attempt}` : ''}`, record.decision === 'fail' ? 'bad' : 'quiet')
+        push(`${record.hook} returned ${record.decision}${record.decision === 'requeue'
+          ? `, attempt ${record.attempt}`
+          : ''}`, record.decision === 'fail'
+          ? 'bad'
+          : 'quiet')
     }
     // Every record can change what the sandbox draws, so each one tells the listeners.
     for (const listener of listeners)
@@ -226,12 +257,16 @@ export function createLab(initialEdges: readonly LabEdge[], options: LabOptions 
       const provider = dependency.provider
       if (!provider) {
         // A required key without a provider: the consumer waits for the drawn provider, the one in its own container first.
-        return !dependency.optional && dependency.keys[0] === to.key && waitsFor(edge, to.key) ? 'waiting' : 'idle'
+        return !dependency.optional && dependency.keys[0] === to.key && waitsFor(edge, to.key)
+          ? 'waiting'
+          : 'idle'
       }
       if (provider.key !== to.key || nodeIdOf(provider.owner, provider.key) !== edge.to)
         continue
 
-      return dependency.resolution === 'resolved' ? 'serving' : 'waiting'
+      return dependency.resolution === 'resolved'
+        ? 'serving'
+        : 'waiting'
     }
 
     return 'idle'
@@ -240,7 +275,11 @@ export function createLab(initialEdges: readonly LabEdge[], options: LabOptions 
   return {
     host,
     plugin: (id, options) => {
-      const container = createContainer({ ...options, parent: host, owner: { kind: 'plugin', id } })
+      const container = createContainer({
+        ...options,
+        parent: host,
+        owner: { kind: 'plugin', id },
+      })
       containers.set(id, container)
       return container
     },
@@ -256,16 +295,39 @@ export function createLab(initialEdges: readonly LabEdge[], options: LabOptions 
     },
     step: async (caption, meta) => {
       await drained(host)
-      frames.push({ ...snapshot(caption), ...meta })
+      frames.push({
+        ...snapshot(caption),
+        ...meta,
+      })
     },
     call: (label, state, detail) => {
-      calls.set(label, { label, state, ...(detail === undefined ? {} : { detail }) })
+      calls.set(label, {
+        label,
+        state,
+        ...(detail === undefined
+          ? {}
+          : { detail }),
+      })
     },
     track: (label, promise) => {
       calls.set(label, { label, state: 'waiting' })
       promise.then(
-        value => calls.set(label, { label, state: 'resolved', ...(value === undefined ? {} : { detail: String(value) }) }),
-        (error: unknown) => calls.set(label, { label, state: 'rejected', detail: error instanceof Error ? error.name : String(error) }),
+        value => calls.set(label, {
+          label,
+          state: 'resolved',
+          ...(value === undefined
+            ? {}
+            : {
+                detail: String(value),
+              }),
+        }),
+        (error: unknown) => calls.set(label, {
+          label,
+          state: 'rejected',
+          detail: error instanceof Error
+            ? error.name
+            : String(error),
+        }),
       )
     },
     frames,
@@ -280,7 +342,10 @@ export function createLab(initialEdges: readonly LabEdge[], options: LabOptions 
   }
 
   function snapshot(caption = ''): Frame {
-    const units = graph(host).units().map(unit => ({ unit, node: nodeIdOf(unit.owner, unit.key) }))
+    const units = graph(host).units().map(unit => ({
+      unit,
+      node: nodeIdOf(unit.owner, unit.key),
+    }))
     if (!bases) {
       bases = new Map()
       for (const { unit, node } of units) {
@@ -295,8 +360,12 @@ export function createLab(initialEdges: readonly LabEdge[], options: LabOptions 
       const version = shown(node, versionOf(node, unit.instanceId))
         ;(nodes[node] ??= []).push({
         phase: unit.phase,
-        ...(version === undefined ? {} : { version }),
-        ...(unit.status === undefined ? {} : { status: unit.status }),
+        ...(version === undefined
+          ? {}
+          : { version }),
+        ...(unit.status === undefined
+          ? {}
+          : { status: unit.status }),
       })
     }
     for (const views of Object.values(nodes))
@@ -305,16 +374,23 @@ export function createLab(initialEdges: readonly LabEdge[], options: LabOptions 
     const log = pending.map(({ node, version, body, tone }) => {
       const v = shown(node, version)
       // An instance from before the first frame has no version to show.
-      return { node, text: `${v === undefined || v < 1 ? node : `${node} v${v}`}: ${body}`, tone }
+      return { node, text: `${v === undefined || v < 1
+        ? node
+        : `${node} v${v}`}: ${body}`, tone }
     })
     pending = []
     return {
       caption,
       time: now,
       nodes,
-      edges: Object.fromEntries(edges.map(edge => [edgeId(edge), edgeState(edge)])),
+      edges: Object.fromEntries(edges.map(edge => [
+        edgeId(edge),
+        edgeState(edge),
+      ])),
       log,
-      calls: [...calls.values()],
+      calls: [
+        ...calls.values(),
+      ],
     }
   }
 }

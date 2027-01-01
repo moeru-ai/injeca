@@ -42,7 +42,12 @@ const FPS = 15
 // and headless Chrome then never finishes.
 const configFile = join(root, 'vite.config.ts')
 await build({ configFile, logLevel: 'error', root })
-const server = await preview({ configFile, logLevel: 'error', preview: { host: '127.0.0.1', port: 0 }, root })
+const server = await preview({
+  configFile,
+  logLevel: 'error',
+  preview: { host: '127.0.0.1', port: 0 },
+  root,
+})
 const address = server.httpServer.address()
 if (!address || typeof address === 'string')
   throw new Error('The Vite server has no port.')
@@ -68,7 +73,9 @@ class DevTools {
           listener(message.params)
         return
       }
-      const waiting = message.id === undefined ? undefined : this.pending.get(message.id)
+      const waiting = message.id === undefined
+        ? undefined
+        : this.pending.get(message.id)
       if (!waiting)
         return
       this.pending.delete(message.id!)
@@ -149,9 +156,16 @@ async function withPage(scene: string, theme: string, scale: number, use: (devto
       throw new Error('Chrome has no page.')
     const devtools = await DevTools.connect(page.webSocketDebuggerUrl)
 
-    await devtools.send('Emulation.setDeviceMetricsOverride', { deviceScaleFactor: scale, height, mobile: false, width })
+    await devtools.send('Emulation.setDeviceMetricsOverride', {
+      deviceScaleFactor: scale,
+      height,
+      mobile: false,
+      width,
+    })
     // Transparent around the rounded corners of the banner.
-    await devtools.send('Emulation.setDefaultBackgroundColorOverride', { color: { a: 0, b: 0, g: 0, r: 0 } })
+    await devtools.send('Emulation.setDefaultBackgroundColorOverride', {
+      color: { a: 0, b: 0, g: 0, r: 0 },
+    })
     await devtools.send('Page.enable')
     await devtools.send('Page.navigate', { url: `${origin}/?capture=${scene}&theme=${theme}` })
     // The page is ready once the lab ran every variant and the fonts arrived.
@@ -213,7 +227,12 @@ async function animated(scene: string, theme: string): Promise<void> {
     })
 
     await devtools.evaluate('window.__captureAt(0)')
-    await devtools.send('Page.startScreencast', { everyNthFrame: 1, format: 'png', maxHeight: height * SCALE, maxWidth: width * SCALE })
+    await devtools.send('Page.startScreencast', {
+      everyNthFrame: 1,
+      format: 'png',
+      maxHeight: height * SCALE,
+      maxWidth: width * SCALE,
+    })
     const begin = Date.now()
     for (const [i, duration] of steps.entries()) {
       if (i > 0)
@@ -225,8 +244,18 @@ async function animated(scene: string, theme: string): Promise<void> {
     const total = Date.now() - begin
 
     // Keep at most FPS frames a second. Each kept frame shows until the next one, and the last one until the end.
-    const kept = frames.reduce<typeof frames>((list, frame) => (list.length === 0 || frame.time - list.at(-1)!.time >= 1000 / FPS ? [...list, frame] : list), [])
-    const args: string[] = ['-loop', '0', '-lossless', '-q', '75', '-m', '4']
+    const kept = frames.reduce<typeof frames>((list, frame) => (list.length === 0 || frame.time - list.at(-1)!.time >= 1000 / FPS
+      ? [...list, frame]
+      : list), [])
+    const args: string[] = [
+      '-loop',
+      '0',
+      '-lossless',
+      '-q',
+      '75',
+      '-m',
+      '4',
+    ]
     for (const [i, frame] of kept.entries()) {
       const next = kept[i + 1]?.time ?? kept[0]!.time + total
       args.push('-d', String(Math.max(1, Math.round(next - frame.time))), frame.file)
@@ -241,8 +270,11 @@ async function animated(scene: string, theme: string): Promise<void> {
 try {
   for (const theme of THEMES) {
     const only = process.env.BANNERS?.split(',')
-    for (const scene of Object.keys(CAPTURE_SIZES).filter(scene => !only || only.includes(scene)))
-      await (STILLS.has(scene) ? still : animated)(scene, theme)
+    for (const scene of Object.keys(CAPTURE_SIZES).filter(scene => !only || only.includes(scene))) {
+      await (STILLS.has(scene)
+        ? still
+        : animated)(scene, theme)
+    }
   }
 }
 finally {

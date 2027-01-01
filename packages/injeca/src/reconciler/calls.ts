@@ -21,7 +21,9 @@ export function traceLoggerOf(container: Container): Logger | undefined {
 
 /** Only units with a key write the lifecycle trace. Invocations and resolvers do not. */
 export function loggerOf(unit: UnitNode): Logger | undefined {
-  return unit.kind === 'unit' ? traceLoggerOf(unit.container.api) : undefined
+  return unit.kind === 'unit'
+    ? traceLoggerOf(unit.container.api)
+    : undefined
 }
 
 export function callListeners<A extends unknown[]>(listeners: ReadonlySet<(...args: A) => void>, ...args: A): void {

@@ -7,7 +7,9 @@ const KEY = 'injeca:theme'
 function stored(): ThemeName | undefined {
   try {
     const value = localStorage.getItem(KEY)
-    return value === 'dark' || value === 'light' ? value : undefined
+    return value === 'dark' || value === 'light'
+      ? value
+      : undefined
   }
   catch {
     return undefined
@@ -19,7 +21,9 @@ const system = window.matchMedia('(prefers-color-scheme: dark)')
 const forced = new URLSearchParams(location.search).get('theme')
 
 /** The theme of the page. index.html sets the attribute before the first paint, so the page never flashes. */
-export const theme = ref<ThemeName>(forced === 'light' || forced === 'dark' ? forced : stored() ?? (system.matches ? 'dark' : 'light'))
+export const theme = ref<ThemeName>(forced === 'light' || forced === 'dark'
+  ? forced
+  : stored() ?? (system.matches ? 'dark' : 'light'))
 
 watch(theme, (value) => {
   document.documentElement.dataset.theme = value
@@ -38,7 +42,9 @@ let settle = 0
  * crossfades the whole page once, with a view transition where it has one.
  */
 export function toggleTheme(): void {
-  const next = theme.value === 'dark' ? 'light' : 'dark'
+  const next = theme.value === 'dark'
+    ? 'light'
+    : 'dark'
   try {
     localStorage.setItem(KEY, next)
   }

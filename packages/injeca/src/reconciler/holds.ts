@@ -16,7 +16,10 @@ function removeHolder(provider: InstanceNode, holder: UnitNode): void {
 
 /** Registers `unit` as a holder of each bound instance and of each extra hold, and releases the rest. */
 export function syncHolds(unit: UnitNode, instance: InstanceNode): void {
-  const wanted = new Set([...instance.bindings.values(), ...instance.extraHolds])
+  const wanted = new Set([
+    ...instance.bindings.values(),
+    ...instance.extraHolds,
+  ])
   for (const provider of [...instance.held]) {
     if (!wanted.has(provider)) {
       removeHolder(provider, unit)

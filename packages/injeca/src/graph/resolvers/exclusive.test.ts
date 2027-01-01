@@ -7,8 +7,14 @@ const whiteboardKey = defineKey<string>('dev.airi.whiteboard', { exclusive: true
 
 function plugins() {
   const root = createTestContainer()
-  const a = createTestContainer({ parent: root, owner: { kind: 'plugin', id: 'whiteboard-a' } })
-  const b = createTestContainer({ parent: root, owner: { kind: 'plugin', id: 'whiteboard-b' } })
+  const a = createTestContainer({
+    parent: root,
+    owner: { kind: 'plugin', id: 'whiteboard-a' },
+  })
+  const b = createTestContainer({
+    parent: root,
+    owner: { kind: 'plugin', id: 'whiteboard-b' },
+  })
   return { root, a, b }
 }
 
@@ -25,7 +31,10 @@ describe('exclusive keys', () => {
       provide(a, whiteboardKey, childBuild)
       provide(root, whiteboardKey, rootBuild)
     }
-    provide(root, 'whiteboard.panel', { dependsOn: { board: whiteboardKey }, build: ({ dependsOn }) => dependsOn.board })
+    provide(root, 'whiteboard.panel', {
+      dependsOn: { board: whiteboardKey },
+      build: ({ dependsOn }) => dependsOn.board,
+    })
     void start(root)
     void start(a)
     await drained(root)
@@ -37,8 +46,22 @@ describe('exclusive keys', () => {
     expect(childBuild).not.toHaveBeenCalled()
 
     const explanation = graph(root).explain(whiteboardKey)
-    expect(explanation?.blockers).toContainEqual({ kind: 'conflict', key: 'dev.airi.whiteboard', owners: [{}, { kind: 'plugin', id: 'whiteboard-a' }] })
-    expect(graph(root).explain('whiteboard.panel')?.blockers).toContainEqual(expect.objectContaining({ kind: 'conflicting-dependency', dependency: 'board', owners: [{}, { kind: 'plugin', id: 'whiteboard-a' }] }))
+    expect(explanation?.blockers).toContainEqual({
+      kind: 'conflict',
+      key: 'dev.airi.whiteboard',
+      owners: [
+        {},
+        { kind: 'plugin', id: 'whiteboard-a' },
+      ],
+    })
+    expect(graph(root).explain('whiteboard.panel')?.blockers).toContainEqual(expect.objectContaining({
+      kind: 'conflicting-dependency',
+      dependency: 'board',
+      owners: [
+        {},
+        { kind: 'plugin', id: 'whiteboard-a' },
+      ],
+    }))
   })
 
   it('leaves conflict when the other declaration is removed, and then converges (design test 15)', async () => {
@@ -46,7 +69,10 @@ describe('exclusive keys', () => {
     provide(root, whiteboardKey, () => 'root')
     provide(a, whiteboardKey, () => 'child')
     const panelBuild = vi.fn(({ dependsOn }: { dependsOn: { board: string } }) => dependsOn.board)
-    provide(root, 'whiteboard.panel', { dependsOn: { board: whiteboardKey }, build: panelBuild })
+    provide(root, 'whiteboard.panel', {
+      dependsOn: { board: whiteboardKey },
+      build: panelBuild,
+    })
     void start(root)
     void start(a)
     await drained(root)
@@ -56,7 +82,9 @@ describe('exclusive keys', () => {
     await drained(root)
     expect(phaseOf(root, whiteboardKey)).toBe('running')
     expect(phaseOf(root, 'whiteboard.panel')).toBe('running')
-    expect(panelBuild).toHaveBeenCalledWith(expect.objectContaining({ dependsOn: { board: 'root' } }))
+    expect(panelBuild).toHaveBeenCalledWith(expect.objectContaining({
+      dependsOn: { board: 'root' },
+    }))
   })
 
   it('stops a running provider when a second declaration appears', async () => {
@@ -77,7 +105,10 @@ describe('exclusive keys', () => {
 
   it('does not conflict across sibling containers or with a container that isolates the key', async () => {
     const { root, a, b } = plugins()
-    const isolated = createTestContainer({ parent: root, isolate: [whiteboardKey] })
+    const isolated = createTestContainer({
+      parent: root,
+      isolate: [whiteboardKey],
+    })
     provide(a, whiteboardKey, () => 'a')
     provide(b, whiteboardKey, () => 'b')
     await start(a)

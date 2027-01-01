@@ -73,7 +73,9 @@ describe('resolve', () => {
 
     const buildSpy = vi.fn().mockImplementation(async () => {
       await sleep(250)
-      return { createdAt: Date.now() }
+      return {
+        createdAt: Date.now(),
+      }
     })
 
     const unit = provide(app, 'unit', buildSpy)

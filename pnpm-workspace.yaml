@@ -1,10 +1,13 @@
+minimumReleaseAgeExcludePrune: true
 minimumReleaseAgeExclude:
   - '@proj-airi/font-lxgw-975yuan@0.17.0'
-shellEmulator: true
+
 trustPolicy: no-downgrade
 trustPolicyExclude:
   - chokidar@4.0.3
   - semver@6.3.1
+
+shellEmulator: true
 
 packages:
   - packages/*

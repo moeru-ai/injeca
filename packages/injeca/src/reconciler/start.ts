@@ -32,7 +32,11 @@ async function runAttempt(unit: UnitNode, instance: InstanceNode): Promise<Attem
   const run = beginHookRun(instance, timer?.signal)
   const progress = { index: instance.startFrom }
   let abandoned = false
-  const running = runHandlers(unit, instance, 'start', run.signal, {}, { from: instance.startFrom, progress, stopped: () => abandoned })
+  const running = runHandlers(unit, instance, 'start', run.signal, {}, {
+    from: instance.startFrom,
+    progress,
+    stopped: () => abandoned,
+  })
   // Without a timeout, `start` waits until it settles or a newer target aborts it.
   const result = await raceAbort(running, run.signal)
   timer?.cancel()
@@ -52,7 +56,12 @@ async function runAttempt(unit: UnitNode, instance: InstanceNode): Promise<Attem
   if (!timedOut)
     return { decisions: [], superseded: true }
 
-  return { decisions: [decideTimeout(unit, instance, 'start', timeoutMs!)], superseded: false }
+  return {
+    decisions: [
+      decideTimeout(unit, instance, 'start', timeoutMs!),
+    ],
+    superseded: false,
+  }
 }
 
 /**
@@ -63,12 +72,16 @@ async function runAttempt(unit: UnitNode, instance: InstanceNode): Promise<Attem
 export async function runStart(unit: UnitNode, instance: InstanceNode): Promise<void> {
   unit.busy = true
   const handlers = instance.hooks.start
-  const logger = handlers.length > 0 ? loggerOf(unit) : undefined
+  const logger = handlers.length > 0
+    ? loggerOf(unit)
+    : undefined
   if (instance.startFrom === 0)
     logger?.hookOnStart(unit.name)
   const startTime = performance.now()
 
-  const attempt = handlers.length > instance.startFrom ? await runAttempt(unit, instance) : { decisions: [], superseded: false }
+  const attempt = handlers.length > instance.startFrom
+    ? await runAttempt(unit, instance)
+    : { decisions: [], superseded: false }
   const { decisions } = attempt
   unit.busy = false
 
@@ -106,10 +119,18 @@ export async function runStart(unit: UnitNode, instance: InstanceNode): Promise<
   finishRun(instance, 'start', decision)
   switch (decision.kind) {
     case 'stop':
-      enterStopping(unit, { parkEpoch: epochOf(unit, edge => instance.bindings.get(edge.name)), reason: decision.reason, decision: 'stop' })
+      enterStopping(unit, {
+        parkEpoch: epochOf(unit, edge => instance.bindings.get(edge.name)),
+        reason: decision.reason,
+        decision: 'stop',
+      })
       return
     case 'fail':
-      enterStopping(unit, { failure: { error: decision.error }, reason: decision.reason, decision: 'fail' })
+      enterStopping(unit, {
+        failure: { error: decision.error },
+        reason: decision.reason,
+        decision: 'fail',
+      })
       return
     case 'requeue': {
       const exhausted = exhaustedIntent(unit, decision)

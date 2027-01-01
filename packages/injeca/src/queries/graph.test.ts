@@ -8,9 +8,18 @@ const llmKey = defineKey<string>('airi.llm')
 
 function voiceGraph() {
   const app = createTestContainer()
-  const plugin = createTestContainer({ parent: app, owner: { kind: 'plugin', id: 'reaction' } })
-  provide(app, llmKey, { metadata: { version: '1.0.0' }, build: () => 'llm' })
-  provide(app, 'voice.speech', { dependsOn: { llm: llmKey }, build: () => 'speech' })
+  const plugin = createTestContainer({
+    parent: app,
+    owner: { kind: 'plugin', id: 'reaction' },
+  })
+  provide(app, llmKey, {
+    metadata: { version: '1.0.0' },
+    build: () => 'llm',
+  })
+  provide(app, 'voice.speech', {
+    dependsOn: { llm: llmKey },
+    build: () => 'speech',
+  })
   provide(app, 'voice.summary', {
     dependsOn: { speech: 'voice.speech' },
     build: ({ on }) => {
@@ -18,8 +27,16 @@ function voiceGraph() {
       return 'summary'
     },
   })
-  provide(app, 'voice.optional', { dependsOn: { llm: optional(llmKey) }, build: () => 'optional' })
-  provide(plugin, 'reaction', { dependsOn: { speech: 'voice.speech' }, build: () => 'reaction' })
+  provide(app, 'voice.optional', {
+    dependsOn: {
+      llm: optional(llmKey),
+    },
+    build: () => 'optional',
+  })
+  provide(plugin, 'reaction', {
+    dependsOn: { speech: 'voice.speech' },
+    build: () => 'reaction',
+  })
   return { app, plugin }
 }
 
@@ -35,11 +52,27 @@ describe('graph queries', () => {
       ['voice.speech', {}],
       ['voice.summary', {}],
       ['voice.optional', {}],
-      ['reaction', { kind: 'plugin', id: 'reaction' }],
+      [
+        'reaction',
+        { kind: 'plugin', id: 'reaction' },
+      ],
     ])
-    expect(queries.units()[0]).toMatchObject({ phase: 'running', status: 'ready', metadata: { version: '1.0.0' }, exclusive: false, instances: 'shared', visibility: 'local' })
+    expect(queries.units()[0]).toMatchObject({
+      phase: 'running',
+      status: 'ready',
+      metadata: { version: '1.0.0' },
+      exclusive: false,
+      instances: 'shared',
+      visibility: 'local',
+    })
     expect(queries.dependencies('voice.speech')).toEqual([
-      expect.objectContaining({ name: 'llm', keys: ['airi.llm'], optional: false, resolution: 'resolved', provider: expect.objectContaining({ key: 'airi.llm' }) }),
+      expect.objectContaining({
+        name: 'llm',
+        keys: ['airi.llm'],
+        optional: false,
+        resolution: 'resolved',
+        provider: expect.objectContaining({ key: 'airi.llm' }),
+      }),
     ])
     expect(queries.dependents('voice.speech').map(unit => unit.key)).toEqual(['voice.summary', 'reaction'])
     expect(graph(plugin).units().map(unit => unit.key)).toEqual(['reaction'])
@@ -48,15 +81,29 @@ describe('graph queries', () => {
 
   it('orders providers before dependents, and finds cycles', async () => {
     const app = createTestContainer()
-    provide(app, 'c', { dependsOn: { b: 'b' }, build: () => 'c' })
-    provide(app, 'b', { dependsOn: { a: 'a' }, build: () => 'b' })
+    provide(app, 'c', {
+      dependsOn: { b: 'b' },
+      build: () => 'c',
+    })
+    provide(app, 'b', {
+      dependsOn: { a: 'a' },
+      build: () => 'b',
+    })
     provide(app, 'a', () => 'a')
-    provide(app, 'x', { dependsOn: { y: 'y' }, build: () => 'x' })
-    provide(app, 'y', { dependsOn: { x: 'x' }, build: () => 'y' })
+    provide(app, 'x', {
+      dependsOn: { y: 'y' },
+      build: () => 'x',
+    })
+    provide(app, 'y', {
+      dependsOn: { x: 'x' },
+      build: () => 'y',
+    })
 
     expect(graph(app).order().map(unit => unit.key)).toEqual(['a', 'b', 'c', 'x', 'y'])
     expect(graph(app).order(['b']).map(unit => unit.key)).toEqual(['a', 'b'])
-    expect(graph(app).cycles().map(cycle => cycle.map(unit => unit.key))).toEqual([['x', 'y']])
+    expect(graph(app).cycles().map(cycle => cycle.map(unit => unit.key))).toEqual([
+      ['x', 'y'],
+    ])
   })
 
   it('reports the units that a proposed change stops, and does not change the real graph (design test 17)', async () => {
@@ -66,7 +113,12 @@ describe('graph queries', () => {
     const before = graph(app).units()
 
     const withdraw = graph(app).impact({ kind: 'withdraw', key: llmKey })
-    expect(withdraw.stopped.map(unit => unit.key)).toEqual(['airi.llm', 'voice.speech', 'voice.summary', 'reaction'])
+    expect(withdraw.stopped.map(unit => unit.key)).toEqual([
+      'airi.llm',
+      'voice.speech',
+      'voice.summary',
+      'reaction',
+    ])
     // An optional dependency disappears. The dependent has no handler, so it rebuilds.
     expect(withdraw.rebuilt.map(unit => unit.key)).toEqual(['voice.optional'])
 
@@ -88,7 +140,10 @@ describe('graph queries', () => {
     const child = createTestContainer({ parent: root })
     provide(root, llmKey, () => 'root')
     provide(child, llmKey, () => 'child')
-    provide(child, 'voice.speech', { dependsOn: { llm: llmKey }, build: () => 'speech' })
+    provide(child, 'voice.speech', {
+      dependsOn: { llm: llmKey },
+      build: () => 'speech',
+    })
     await start(root)
     await start(child)
 
@@ -99,12 +154,28 @@ describe('graph queries', () => {
 
   it('explains a unit that waits for a missing provider', async () => {
     const app = createTestContainer()
-    provide(app, 'voice.speech', { dependsOn: { llm: llmKey }, build: () => 'speech' })
+    provide(app, 'voice.speech', {
+      dependsOn: { llm: llmKey },
+      build: () => 'speech',
+    })
     void start(app)
     await drained(app)
 
-    expect(graph(app).explain('voice.speech')).toMatchObject({ phase: 'pending', blockers: [{ kind: 'missing-provider', dependency: 'llm', key: 'airi.llm' }] })
+    expect(graph(app).explain('voice.speech')).toMatchObject({
+      phase: 'pending',
+      blockers: [
+        { kind: 'missing-provider', dependency: 'llm', key: 'airi.llm' },
+      ],
+    })
     // G4: a key without a unit explains the missing provider.
-    expect(graph(app).explain('nothing')).toEqual({ name: 'nothing', kind: 'unit', owner: {}, phase: undefined, blockers: [{ kind: 'missing-provider', dependency: 'nothing', key: 'nothing' }] })
+    expect(graph(app).explain('nothing')).toEqual({
+      name: 'nothing',
+      kind: 'unit',
+      owner: {},
+      phase: undefined,
+      blockers: [
+        { kind: 'missing-provider', dependency: 'nothing', key: 'nothing' },
+      ],
+    })
   })
 })

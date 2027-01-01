@@ -14,7 +14,11 @@ async function tick(manual: { advance: (ms: number) => void }, app: Container, m
 /** Provides `airi.server` with a `start` hook that waits for `gate`, and a second hook that records its call. */
 function setup(options: { container?: Omit<ContainerOptions, 'clock'>, unit?: PolicyOptions } = {}) {
   const manual = manualClock()
-  const app = createContainer({ logger: createNoopLogger(), ...options.container, clock: manual.clock })
+  const app = createContainer({
+    logger: createNoopLogger(),
+    ...options.container,
+    clock: manual.clock,
+  })
   const gate = deferred()
   const signals: AbortSignal[] = []
   const later = vi.fn()
@@ -33,7 +37,15 @@ function setup(options: { container?: Omit<ContainerOptions, 'clock'>, unit?: Po
   })
   const { records } = collectRecords(app)
 
-  return { ...manual, app, gate, signals, later, stopHook, records }
+  return {
+    ...manual,
+    app,
+    gate,
+    signals,
+    later,
+    stopHook,
+    records,
+  }
 }
 
 function timeoutRecords(records: readonly ObserveRecord[]) {
@@ -42,13 +54,21 @@ function timeoutRecords(records: readonly ObserveRecord[]) {
 
 describe('start timeouts', () => {
   it('aborts the run signal with hook-timeout at the timeout, and cancels the timer when the start settles first', async () => {
-    const timedOut = setup({ unit: { timeouts: { start: 100 } } })
+    const timedOut = setup({
+      unit: {
+        timeouts: { start: 100 },
+      },
+    })
     void start(timedOut.app).catch(() => {})
     await drained(timedOut.app)
     await tick(timedOut, timedOut.app, 100)
     expect(timedOut.signals[0]?.reason).toMatchObject({ code: 'hook-timeout', hook: 'start', timeoutMs: 100 })
 
-    const settled = setup({ unit: { timeouts: { start: 100 } } })
+    const settled = setup({
+      unit: {
+        timeouts: { start: 100 },
+      },
+    })
     const started = start(settled.app)
     await drained(settled.app)
     expect(settled.pending()).toBe(1)
@@ -74,7 +94,11 @@ describe('start timeouts', () => {
   })
 
   it('records the timeout, aborts the run, and fails with hook-timeout without onTimeout', async () => {
-    const ctx = setup({ unit: { timeouts: { start: 100 } } })
+    const ctx = setup({
+      unit: {
+        timeouts: { start: 100 },
+      },
+    })
     const started = start(ctx.app)
     const rejection = expect(started).rejects.toMatchObject({ code: 'hook-timeout', hook: 'start', timeoutMs: 100 })
     await drained(ctx.app)
@@ -85,8 +109,20 @@ describe('start timeouts', () => {
     await rejection
     expect(stateOf(ctx.app, 'airi.server').phase).toBe('failed')
     expect(ctx.signals[0]?.aborted).toBe(true)
-    expect(timeoutRecords(ctx.records)).toEqual([expect.objectContaining({ key: 'airi.server', hook: 'start', timeoutMs: 100, attempt: 1 })])
-    expect(ctx.records).toContainEqual(expect.objectContaining({ type: 'decision', hook: 'start', decision: 'fail', ignored: false }))
+    expect(timeoutRecords(ctx.records)).toEqual([
+      expect.objectContaining({
+        key: 'airi.server',
+        hook: 'start',
+        timeoutMs: 100,
+        attempt: 1,
+      }),
+    ])
+    expect(ctx.records).toContainEqual(expect.objectContaining({
+      type: 'decision',
+      hook: 'start',
+      decision: 'fail',
+      ignored: false,
+    }))
     expect(ctx.stopHook).toHaveBeenCalledTimes(1)
 
     // The late start does not run the later handlers.
@@ -96,8 +132,15 @@ describe('start timeouts', () => {
   })
 
   it('applies the onTimeout decision: a requeue retries the start', async () => {
-    const onTimeout = vi.fn(context => context.hook === 'start' ? context.decide.requeue({ after: 50, reason: 'slow device' }) : undefined)
-    const ctx = setup({ unit: { timeouts: { start: 100 }, onTimeout } })
+    const onTimeout = vi.fn(context => context.hook === 'start'
+      ? context.decide.requeue({ after: 50, reason: 'slow device' })
+      : undefined)
+    const ctx = setup({
+      unit: {
+        timeouts: { start: 100 },
+        onTimeout,
+      },
+    })
     void start(ctx.app)
     await drained(ctx.app)
     await tick(ctx, ctx.app, 100)
@@ -110,7 +153,12 @@ describe('start timeouts', () => {
   })
 
   it('gives fail when onTimeout returns a value that is not a decision', async () => {
-    const ctx = setup({ unit: { timeouts: { start: 10 }, onTimeout: () => 'later' } })
+    const ctx = setup({
+      unit: {
+        timeouts: { start: 10 },
+        onTimeout: () => 'later',
+      },
+    })
     const rejection = expect(start(ctx.app)).rejects.toMatchObject({ code: 'hook-timeout' })
     await drained(ctx.app)
     await tick(ctx, ctx.app, 10)
@@ -119,7 +167,15 @@ describe('start timeouts', () => {
 
   it('uses the unit timeout over the container timeout, and the container onTimeout without a unit one', async () => {
     const onTimeout = vi.fn(context => context.decide.fail(new Error('container policy')))
-    const ctx = setup({ container: { timeouts: { start: 50 }, onTimeout }, unit: { timeouts: { start: 200 } } })
+    const ctx = setup({
+      container: {
+        timeouts: { start: 50 },
+        onTimeout,
+      },
+      unit: {
+        timeouts: { start: 200 },
+      },
+    })
     const rejection = expect(start(ctx.app)).rejects.toThrow('container policy')
     await drained(ctx.app)
     await tick(ctx, ctx.app, 50)
@@ -132,7 +188,15 @@ describe('start timeouts', () => {
 
   it('uses the container timeout when the unit has none, and the unit onTimeout over the container one', async () => {
     const containerHandler = vi.fn()
-    const ctx = setup({ container: { timeouts: { start: 50 }, onTimeout: containerHandler }, unit: { onTimeout: context => context.decide.fail(new Error('unit policy')) } })
+    const ctx = setup({
+      container: {
+        timeouts: { start: 50 },
+        onTimeout: containerHandler,
+      },
+      unit: {
+        onTimeout: context => context.decide.fail(new Error('unit policy')),
+      },
+    })
     const rejection = expect(start(ctx.app)).rejects.toThrow('unit policy')
     await drained(ctx.app)
     await tick(ctx, ctx.app, 50)
@@ -141,9 +205,17 @@ describe('start timeouts', () => {
   })
 
   it('rejects a timeout that is not a finite number of 0 or more', () => {
-    const app = createContainer({ logger: createNoopLogger() })
-    expect(() => provide(app, 'airi.bad', { timeouts: { start: -1 }, build: () => 1 })).toThrow(expect.objectContaining({ code: 'invalid-argument' }))
-    expect(() => createContainer({ logger: createNoopLogger(), timeouts: { stop: Number.NaN } })).toThrow(expect.objectContaining({ code: 'invalid-argument' }))
+    const app = createContainer({
+      logger: createNoopLogger(),
+    })
+    expect(() => provide(app, 'airi.bad', {
+      timeouts: { start: -1 },
+      build: () => 1,
+    })).toThrow(expect.objectContaining({ code: 'invalid-argument' }))
+    expect(() => createContainer({
+      logger: createNoopLogger(),
+      timeouts: { stop: Number.NaN },
+    })).toThrow(expect.objectContaining({ code: 'invalid-argument' }))
   })
 })
 
@@ -180,14 +252,23 @@ describe('a start hook that stop() or dispose() aborts (G2)', () => {
     ctx.gate.resolve()
     await drained(ctx.app)
     // The decision of the first run arrives late. It is ignored.
-    expect(ctx.records).toContainEqual(expect.objectContaining({ type: 'decision', hook: 'start', decision: 'handled', ignored: true }))
+    expect(ctx.records).toContainEqual(expect.objectContaining({
+      type: 'decision',
+      hook: 'start',
+      decision: 'handled',
+      ignored: true,
+    }))
     await restarted
     expect(stateOf(ctx.app, 'airi.server').phase).toBe('running')
   })
 
   it('still applies a configured stop timeout to the stop hooks', async () => {
     const manual = manualClock()
-    const app = createContainer({ logger: createNoopLogger(), clock: manual.clock, timeouts: { stop: 100 } })
+    const app = createContainer({
+      logger: createNoopLogger(),
+      clock: manual.clock,
+      timeouts: { stop: 100 },
+    })
     provide(app, 'airi.server', ({ on }) => {
       on('start', () => new Promise(() => {}))
       on('stop', () => new Promise(() => {}))
@@ -201,6 +282,11 @@ describe('a start hook that stop() or dispose() aborts (G2)', () => {
     await drained(app)
     manual.advance(100)
     await expect(disposal).resolves.toBeUndefined()
-    expect(records).toContainEqual(expect.objectContaining({ type: 'timeout', key: 'airi.server', hook: 'stop', timeoutMs: 100 }))
+    expect(records).toContainEqual(expect.objectContaining({
+      type: 'timeout',
+      key: 'airi.server',
+      hook: 'stop',
+      timeoutMs: 100,
+    }))
   })
 })

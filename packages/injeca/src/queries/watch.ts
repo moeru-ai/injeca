@@ -85,7 +85,9 @@ function subscribe(node: ContainerNode, name: string, callback: (state: UnitStat
       return
 
     const registration = selectProvider(node, name)?.registration
-    const next = registration?.instances === 'per-container' ? demandConsumerUnit(registration, node, subscription) : undefined
+    const next = registration?.instances === 'per-container'
+      ? demandConsumerUnit(registration, node, subscription)
+      : undefined
     if (demand && demand !== next)
       releaseConsumerDemand(demand, subscription)
     demand = next
@@ -111,13 +113,15 @@ function subscribe(node: ContainerNode, name: string, callback: (state: UnitStat
       return
 
     delivered = state
-    deliveries.deliver([{
-      run: () => {
-        if (active && node.state !== 'disposed')
-          callback(state)
+    deliveries.deliver([
+      {
+        run: () => {
+          if (active && node.state !== 'disposed')
+            callback(state)
+        },
+        onError: error => reportCallbackError(node, name, error, 'A watch callback threw.'),
       },
-      onError: error => reportCallbackError(node, name, error, 'A watch callback threw.'),
-    }])
+    ])
   }))
 
   const stop = (): void => {
@@ -156,7 +160,10 @@ function readWaitOptions(options: WaitForOptions | undefined): { readonly status
   if (status !== undefined && (typeof status !== 'string' || !statuses.has(status)))
     throw new InvalidArgumentError(`The status option of waitFor must be 'ready', 'degraded', or 'unavailable'. Got ${String(status)}.`)
 
-  return { status: status as UnitStatus | undefined, signal: readSignal(options, 'waitFor') }
+  return {
+    status: status as UnitStatus | undefined,
+    signal: readSignal(options, 'waitFor'),
+  }
 }
 
 /** The failure that ends a wait for `name`: its unit is in `failed`, or it waits for a required provider in `failed`. */
@@ -168,7 +175,9 @@ function failureOf(node: ContainerNode, name: string): { readonly error: unknown
   const phase = provider.signals.phase()
   if (phase === 'failed')
     return provider.failure ?? { error: undefined }
-  return phase === 'pending' ? blockingFailure(provider) : undefined
+  return phase === 'pending'
+    ? blockingFailure(provider)
+    : undefined
 }
 
 /**
@@ -187,7 +196,9 @@ export function waitFor(container: Container, key: WatchKey, options?: WaitForOp
     return waiter.promise
 
   const matches = (state: UnitState): boolean => state.phase === 'running'
-    && (status === undefined ? state.status !== undefined && state.status !== 'unavailable' : state.status === status)
+    && (status === undefined
+      ? state.status !== undefined && state.status !== 'unavailable'
+      : state.status === status)
 
   untracked(() => {
     const onDisposed = (): void => waiter.reject(new BuildAfterDisposeError(`The container was disposed before waitFor('${name}') matched.`))

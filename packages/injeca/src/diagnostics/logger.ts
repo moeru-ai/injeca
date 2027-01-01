@@ -45,13 +45,17 @@ function formatDuration(ms: number): string {
 export function createDefaultLogger(): Logger {
   return {
     provide: (name: string, dependencies: string[]) => {
-      const depsStr = dependencies.length > 0 ? ` (depends on: ${dependencies.join(', ')})` : ''
+      const depsStr = dependencies.length > 0
+        ? ` (depends on: ${dependencies.join(', ')})`
+        : ''
       // eslint-disable-next-line no-console
       console.log(`[${name}] PROVIDE    ${name}${depsStr}`)
     },
 
     invoke: (dependencies: string[]) => {
-      const depsStr = dependencies.length > 0 ? ` (depends on: ${dependencies.join(', ')})` : ''
+      const depsStr = dependencies.length > 0
+        ? ` (depends on: ${dependencies.join(', ')})`
+        : ''
       // eslint-disable-next-line no-console
       console.log(`[${name}] INVOKE${depsStr}`)
     },
@@ -100,12 +104,16 @@ export function createDefaultLogger(): Logger {
 export function createLoggLogger(logg: LoggLogger): Logger {
   return {
     provide: (name: string, dependencies: string[]) => {
-      const depsStr = dependencies.length > 0 ? ` (depends on: ${dependencies.join(', ')})` : ''
+      const depsStr = dependencies.length > 0
+        ? ` (depends on: ${dependencies.join(', ')})`
+        : ''
       logg.log(`PROVIDE    ${name}${depsStr}`)
     },
 
     invoke: (dependencies: string[]) => {
-      const depsStr = dependencies.length > 0 ? ` (depends on: ${dependencies.join(', ')})` : ''
+      const depsStr = dependencies.length > 0
+        ? ` (depends on: ${dependencies.join(', ')})`
+        : ''
       logg.log(`INVOKE${depsStr}`)
     },
 

@@ -4,7 +4,13 @@ import { batch, untracked } from '../../helpers/signals'
 import { releaseUnit } from './container'
 
 export function createRegistration(container: ContainerNode, name: string, exclusive: boolean): RegistrationNode {
-  return { container, name, exclusive, current: undefined, pending: undefined }
+  return {
+    container,
+    name,
+    exclusive,
+    current: undefined,
+    pending: undefined,
+  }
 }
 
 /**
@@ -13,7 +19,9 @@ export function createRegistration(container: ContainerNode, name: string, exclu
  */
 export function currentUnit(registration: RegistrationNode): UnitNode | undefined {
   const unit = registration.current
-  return unit?.signals.present() ? unit : undefined
+  return unit?.signals.present()
+    ? unit
+    : undefined
 }
 
 /** Cancels the replacement that waits for its swap. The old unit does not change. */

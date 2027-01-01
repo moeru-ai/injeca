@@ -45,7 +45,9 @@ function localeFiles(): string[] {
 export function cjkFont(): Plugin {
   return {
     name: 'cjk-font',
-    resolveId: id => (id === ID ? `\0${ID}` : undefined),
+    resolveId: id => (id === ID
+      ? `\0${ID}`
+      : undefined),
     async load(id) {
       if (id !== `\0${ID}`)
         return
@@ -53,7 +55,11 @@ export function cjkFont(): Plugin {
       for (const file of files)
         this.addWatchFile(file)
       // The characters outside of Latin and its punctuation: CJK, kana, and full-width forms.
-      const text = [...new Set([...files.map(file => readFileSync(file, 'utf8')).join('')].filter(char => char.codePointAt(0)! >= 0x2E80))].sort().join('')
+      const text = [
+        ...new Set([
+          ...files.map(file => readFileSync(file, 'utf8')).join(''),
+        ].filter(char => char.codePointAt(0)! >= 0x2E80)),
+      ].sort().join('')
       mkdirSync(cache, { recursive: true })
       const imports: string[] = []
       for (const weight of WEIGHTS) {

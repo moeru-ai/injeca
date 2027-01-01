@@ -54,12 +54,21 @@ describe('shadowing', () => {
 describe('key isolation', () => {
   it('does not resolve an isolated key from the ancestors', async () => {
     const root = createTestContainer()
-    const isolated = createTestContainer({ parent: root, isolate: [ttsKey, 'airi.llm'] })
+    const isolated = createTestContainer({
+      parent: root,
+      isolate: [ttsKey, 'airi.llm'],
+    })
     provide(root, ttsKey, () => 'root tts')
     provide(root, 'airi.llm', () => 'root llm')
     provide(root, 'airi.config', () => 'config')
-    provide(isolated, 'voice.speech', { dependsOn: { tts: ttsKey }, build: ({ dependsOn }) => dependsOn.tts })
-    provide(isolated, 'voice.config', { dependsOn: { config: 'airi.config' }, build: ({ dependsOn }) => dependsOn.config })
+    provide(isolated, 'voice.speech', {
+      dependsOn: { tts: ttsKey },
+      build: ({ dependsOn }) => dependsOn.tts,
+    })
+    provide(isolated, 'voice.config', {
+      dependsOn: { config: 'airi.config' },
+      build: ({ dependsOn }) => dependsOn.config,
+    })
     await start(root)
     void start(isolated)
     await drained(root)

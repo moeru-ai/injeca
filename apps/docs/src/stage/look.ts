@@ -18,7 +18,11 @@ export type TokenKind
 export function kindOf(view: InstanceView): TokenKind {
   switch (view.phase) {
     case 'running':
-      return view.status === 'degraded' ? 'degraded' : view.status === 'unavailable' ? 'unavailable' : 'ready'
+      return view.status === 'degraded'
+        ? 'degraded'
+        : view.status === 'unavailable'
+          ? 'unavailable'
+          : 'ready'
     case 'withdrawn':
       return 'stopping'
     default:
@@ -28,7 +32,9 @@ export function kindOf(view: InstanceView): TokenKind {
 
 /** The word for an instance: its status when it runs and is not ready, or its phase. */
 export function wordOf(view: InstanceView): string {
-  return view.phase === 'running' && view.status && view.status !== 'ready' ? view.status : view.phase
+  return view.phase === 'running' && view.status && view.status !== 'ready'
+    ? view.status
+    : view.phase
 }
 
 /** The fill of a pulse when a node moves to `kind`. A move to a phase of work has no pulse. */

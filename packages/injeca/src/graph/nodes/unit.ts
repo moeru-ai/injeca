@@ -62,8 +62,12 @@ function sameResolution(a: Resolution, b: Resolution): boolean {
 /** Creates the resolution of one declared edge. It keeps the previous value when nothing changed. */
 function resolveEdge(consumer: UnitNode, edge: DependencyEdge): () => Resolution {
   return computed<Resolution>((previous) => {
-    const next = edge.fallback ? resolveFallback(consumer, edge) : resolvePlain(consumer, edge)
-    return previous && sameResolution(previous, next) ? previous : next
+    const next = edge.fallback
+      ? resolveFallback(consumer, edge)
+      : resolvePlain(consumer, edge)
+    return previous && sameResolution(previous, next)
+      ? previous
+      : next
   })
 }
 
@@ -112,7 +116,12 @@ export function createUnit(input: CreateUnitInput): UnitNode {
   const subscribers = signal<ReadonlySet<object>>(new Set())
   const resolutions = new Map<string, () => Resolution>()
 
-  const effective = createEffectiveStatus({ phase, instance, edges: input.edges, resolutions })
+  const effective = createEffectiveStatus({
+    phase,
+    instance,
+    edges: input.edges,
+    resolutions,
+  })
   // The conflict reads the unit, so it is created after the unit object.
   let rivals: () => readonly UnitNode[] = () => []
 
@@ -127,7 +136,9 @@ export function createUnit(input: CreateUnitInput): UnitNode {
     metadata: input.metadata ?? emptyMetadata,
     policy: input.policy ?? emptyPolicy,
     exclusive: input.exclusive ?? false,
-    visibility: input.template === undefined ? input.visibility ?? 'local' : 'local',
+    visibility: input.template === undefined
+      ? input.visibility ?? 'local'
+      : 'local',
     instances: input.instances ?? 'shared',
     template: input.template,
     consumer: input.consumer,

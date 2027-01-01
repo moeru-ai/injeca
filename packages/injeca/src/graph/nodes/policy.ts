@@ -43,7 +43,14 @@ function readTimeouts(owner: string, value: unknown): Policy['timeouts'] {
 
   const start = readTimeout(owner, 'start', fields.start)
   const stop = readTimeout(owner, 'stop', fields.stop)
-  return Object.freeze({ ...(start === undefined ? {} : { start }), ...(stop === undefined ? {} : { stop }) })
+  return Object.freeze({
+    ...(start === undefined
+      ? {}
+      : { start }),
+    ...(stop === undefined
+      ? {}
+      : { stop }),
+  })
 }
 
 /**
@@ -61,9 +68,15 @@ export function readPolicy(owner: string, fields: PolicyFields, inherit?: Policy
     return emptyPolicy
 
   return Object.freeze({
-    ...(maxAttempts === undefined ? {} : { maxAttempts }),
-    ...(timeouts === undefined ? {} : { timeouts }),
-    ...(onTimeout === undefined ? {} : { onTimeout }),
+    ...(maxAttempts === undefined
+      ? {}
+      : { maxAttempts }),
+    ...(timeouts === undefined
+      ? {}
+      : { timeouts }),
+    ...(onTimeout === undefined
+      ? {}
+      : { onTimeout }),
   })
 }
 

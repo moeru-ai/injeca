@@ -17,7 +17,9 @@ export function isTimeoutReason(reason: unknown): boolean {
 
 /** The rejection of a wait for a state that `reason` aborted: `wait-timeout` with the reason as `cause` for a timeout reason, else the reason itself. */
 export function waitAbortError(reason: unknown, message: string): unknown {
-  return isTimeoutReason(reason) ? new WaitTimeoutError(message, { cause: reason }) : reason
+  return isTimeoutReason(reason)
+    ? new WaitTimeoutError(message, { cause: reason })
+    : reason
 }
 
 /**
@@ -106,7 +108,9 @@ export function timeoutSignal(clock: Clock, ms: number, reason: () => unknown, w
   const controller = new AbortController()
   // The timer callback is an entry point.
   const abort = (): void => untracked(() => controller.abort(reason()))
-  const cancel = weak ? setWeakTimeout(clock, abort, ms) : clock.setTimeout(abort, ms)
+  const cancel = weak
+    ? setWeakTimeout(clock, abort, ms)
+    : clock.setTimeout(abort, ms)
 
   return { signal: controller.signal, cancel }
 }

@@ -53,12 +53,18 @@ function isProvidedKey(value: unknown): value is ProvidedKey<string, unknown, un
 }
 
 function autoName(stackIndex: number, nameOrOption: ProvideNameOrOption, option: ProvideSecondOption | undefined): string {
-  const fromFirst = typeof nameOrOption === 'object' && 'autoNameStackIndex' in nameOrOption ? nameOrOption.autoNameStackIndex : undefined
-  const fromSecond = typeof option === 'object' ? option.autoNameStackIndex : undefined
+  const fromFirst = typeof nameOrOption === 'object' && 'autoNameStackIndex' in nameOrOption
+    ? nameOrOption.autoNameStackIndex
+    : undefined
+  const fromSecond = typeof option === 'object'
+    ? option.autoNameStackIndex
+    : undefined
   const requested = fromSecond ?? fromFirst
   // `stackIndex` is the frame of the caller of the public `provide`, counted from this function.
   // `autoNameStackIndex` counts from the frame of the public `provide`, as in 0.2.
-  const index = typeof requested === 'number' ? requested + stackIndex - 1 : stackIndex
+  const index = typeof requested === 'number'
+    ? requested + stackIndex - 1
+    : stackIndex
   const parentFile = ErrorStackParser.parse(new Error('providing'))[index]
 
   return `${parentFile?.fileName ?? `unknown-${nanoid()}`}:${parentFile?.lineNumber ?? 0}:${parentFile?.columnNumber ?? 0}`
@@ -138,7 +144,9 @@ export function provideIn(container: Container, stackIndex: number, nameOrOption
 
   const name = typeof nameOrOption === 'string'
     ? nameOrOption
-    : isProvidedKey(nameOrOption) ? normalizeName(nameOrOption) : autoName(stackIndex, nameOrOption, option)
+    : isProvidedKey(nameOrOption)
+      ? normalizeName(nameOrOption)
+      : autoName(stackIndex, nameOrOption, option)
   if (typeof name !== 'string' || name.length === 0)
     throw new InvalidArgumentError('A provider name must be a non-empty string.')
 

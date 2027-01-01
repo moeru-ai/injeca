@@ -9,13 +9,29 @@ import { runVariant, SCENARIOS } from './scenarios'
 /** One frame as text: the caption, each node with its instances, each edge that is not idle, and the observe records after the first frame. */
 function render(frame: Frame, index: number): string {
   const nodes = Object.entries(frame.nodes).map(([node, views]) => {
-    const instances = views.map(view => [view.version === undefined ? '-' : `v${view.version}`, view.phase, view.status].filter(Boolean).join(' '))
+    const instances = views.map(view => [
+      view.version === undefined
+        ? '-'
+        : `v${view.version}`,
+      view.phase,
+      view.status,
+    ].filter(Boolean).join(' '))
     return `  ${node}: ${instances.join(' | ')}`
   })
   const edges = Object.entries(frame.edges).filter(([, state]) => state !== 'idle').map(([edge, state]) => `  ${edge}: ${state}`)
-  const calls = frame.calls.map(call => `  call ${call.label}: ${call.state}${call.detail ? ` ${call.detail}` : ''}`)
+  const calls = frame.calls.map(call => `  call ${call.label}: ${call.state}${call.detail
+    ? ` ${call.detail}`
+    : ''}`)
   const log = frame.log.map(line => `  > ${line.text}`)
-  return [`#${index} t=${frame.time} ${frame.caption}`, ...nodes, ...edges, ...calls, ...(index === 0 ? [] : log)].join('\n')
+  return [
+    `#${index} t=${frame.time} ${frame.caption}`,
+    ...nodes,
+    ...edges,
+    ...calls,
+    ...(index === 0
+      ? []
+      : log),
+  ].join('\n')
 }
 
 it('has a comparison figure for each chapter with more than one variant', () => {

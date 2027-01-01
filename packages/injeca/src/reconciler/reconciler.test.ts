@@ -12,7 +12,11 @@ describe('batches', () => {
     const calls: string[][] = []
     const builds = vi.fn()
     provide(app, 'voice.speech', {
-      dependsOn: { a: optional('a'), b: optional('b'), c: optional('c') },
+      dependsOn: {
+        a: optional('a'),
+        b: optional('b'),
+        c: optional('c'),
+      },
       build: ({ on }) => {
         builds()
         on('dependency-change', ({ changes, decide }) => {
@@ -30,7 +34,9 @@ describe('batches', () => {
     await drained(app)
 
     expect(builds).toHaveBeenCalledTimes(1)
-    expect(calls).toEqual([['a', 'b', 'c']])
+    expect(calls).toEqual([
+      ['a', 'b', 'c'],
+    ])
   })
 
   it('marks a dependent dirty once for a batch that changes many providers', async () => {

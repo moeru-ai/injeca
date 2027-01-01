@@ -70,7 +70,9 @@ describe('invocations', () => {
     await drained(app)
 
     expect(seen).toEqual(['first', 'second'])
-    expect(stops).toEqual([{ attempt: 1, aborted: false }])
+    expect(stops).toEqual([
+      { attempt: 1, aborted: false },
+    ])
   })
 
   it('lets an invocation handle an optional dependency in place', async () => {
@@ -78,7 +80,9 @@ describe('invocations', () => {
     const runs = vi.fn()
     const values: unknown[] = []
     invoke(app, {
-      dependsOn: { tts: optional('airi.tts') },
+      dependsOn: {
+        tts: optional('airi.tts'),
+      },
       callback: (_, { on }) => {
         runs()
         on('dependency-change', ({ dependsOn, decide }) => {

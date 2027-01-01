@@ -73,7 +73,13 @@ describe('superseded runs', () => {
     await drained(app)
     // The fail decision is ignored. The unit waits for a provider again. It is not failed.
     expect(stateOf(app, 'voice.speech').phase).toBe('pending')
-    expect(records).toContainEqual(expect.objectContaining({ type: 'decision', key: 'voice.speech', hook: 'start', decision: 'fail', ignored: true }))
+    expect(records).toContainEqual(expect.objectContaining({
+      type: 'decision',
+      key: 'voice.speech',
+      hook: 'start',
+      decision: 'fail',
+      ignored: true,
+    }))
   })
 })
 
@@ -81,7 +87,11 @@ describe('stop timeouts', () => {
   it('ends a cleanup that awaits the disposal of its own container, warns, and the disposal resolves', async () => {
     const manual = manualClock()
     const { logger, warnings } = warningLogger()
-    const app = createContainer({ logger, clock: manual.clock, timeouts: { stop: 100 } })
+    const app = createContainer({
+      logger,
+      clock: manual.clock,
+      timeouts: { stop: 100 },
+    })
     const later = vi.fn()
     let cleanupDone = false
     provide(app, 'airi.window', ({ effect }) => {
@@ -106,10 +116,23 @@ describe('stop timeouts', () => {
     await expect(disposal).resolves.toBeUndefined()
     // The remaining disposers still run after the timeout.
     expect(later).toHaveBeenCalledTimes(1)
-    expect(records).toContainEqual(expect.objectContaining({ type: 'timeout', key: 'airi.window', hook: 'stop', timeoutMs: 100 }))
-    expect(records).toContainEqual(expect.objectContaining({ type: 'decision', key: 'airi.window', hook: 'stop', decision: 'handled', ignored: false }))
+    expect(records).toContainEqual(expect.objectContaining({
+      type: 'timeout',
+      key: 'airi.window',
+      hook: 'stop',
+      timeoutMs: 100,
+    }))
+    expect(records).toContainEqual(expect.objectContaining({
+      type: 'decision',
+      key: 'airi.window',
+      hook: 'stop',
+      decision: 'handled',
+      ignored: false,
+    }))
     expect(records).toContainEqual(expect.objectContaining({ type: 'phase', key: 'airi.window', to: 'withdrawn' }))
-    expect(warnings).toEqual([expect.stringContaining('The container is disposing. A cleanup can be waiting for its own container. It must pass its signal to stop() or dispose().')])
+    expect(warnings).toEqual([
+      expect.stringContaining('The container is disposing. A cleanup can be waiting for its own container. It must pass its signal to stop() or dispose().'),
+    ])
     await new Promise(resolve => setTimeout(resolve, 0))
     expect(cleanupDone).toBe(true)
   })
@@ -117,7 +140,11 @@ describe('stop timeouts', () => {
   it('resolves stop() for every caller at a stop timeout, and the unit can start again', async () => {
     const manual = manualClock()
     const { logger, warnings } = warningLogger()
-    const app = createContainer({ logger, clock: manual.clock, timeouts: { stop: 50 } })
+    const app = createContainer({
+      logger,
+      clock: manual.clock,
+      timeouts: { stop: 50 },
+    })
     provide(app, 'airi.tray', ({ on }) => {
       on('stop', () => new Promise<void>(() => {}))
       return 'tray'
@@ -131,7 +158,9 @@ describe('stop timeouts', () => {
     await expect(first).resolves.toBeUndefined()
     await expect(second).resolves.toBeUndefined()
     expect(stateOf(app, 'airi.tray').phase).toBe('pending')
-    expect(warnings).toEqual([expect.stringContaining('The container is stopping.')])
+    expect(warnings).toEqual([
+      expect.stringContaining('The container is stopping.'),
+    ])
 
     await start(app)
     expect(stateOf(app, 'airi.tray').phase).toBe('running')
@@ -140,7 +169,11 @@ describe('stop timeouts', () => {
   it('warns without the hint when only the unit stops', async () => {
     const manual = manualClock()
     const { logger, warnings } = warningLogger()
-    const app = createContainer({ logger, clock: manual.clock, timeouts: { stop: 50 } })
+    const app = createContainer({
+      logger,
+      clock: manual.clock,
+      timeouts: { stop: 50 },
+    })
     const llm = provide(app, 'airi.llm', ({ on }) => {
       on('stop', () => new Promise<void>(() => {}))
       return 'llm'
@@ -151,17 +184,24 @@ describe('stop timeouts', () => {
     await drained(app)
     manual.advance(50)
     await expect(withdrawal).resolves.toBe(true)
-    expect(warnings).toEqual([expect.stringContaining('did not settle within the stop timeout of 50ms')])
+    expect(warnings).toEqual([
+      expect.stringContaining('did not settle within the stop timeout of 50ms'),
+    ])
     expect(warnings[0]).not.toContain('The container is')
   })
 
   it('fails the stop when onTimeout returns fail', async () => {
     const manual = manualClock()
-    const app = createContainer({ logger: createNoopLogger(), clock: manual.clock })
+    const app = createContainer({
+      logger: createNoopLogger(),
+      clock: manual.clock,
+    })
     const error = new Error('The tray did not close.')
     provide(app, 'airi.tray', {
       timeouts: { stop: 20 },
-      onTimeout: context => context.hook === 'stop' ? context.decide.fail(error) : undefined,
+      onTimeout: context => context.hook === 'stop'
+        ? context.decide.fail(error)
+        : undefined,
       build: ({ on }) => {
         on('stop', () => new Promise<void>(() => {}))
         return 'tray'
@@ -178,7 +218,11 @@ describe('stop timeouts', () => {
 
   it('aborts the signal of a stop handler at the stop timeout', async () => {
     const manual = manualClock()
-    const app = createContainer({ logger: createNoopLogger(), clock: manual.clock, timeouts: { stop: 30 } })
+    const app = createContainer({
+      logger: createNoopLogger(),
+      clock: manual.clock,
+      timeouts: { stop: 30 },
+    })
     const signals: AbortSignal[] = []
     provide(app, 'airi.tray', ({ on }) => {
       on('stop', ({ signal }) => {
@@ -200,11 +244,16 @@ describe('stop timeouts', () => {
 
   it('applies a handled onTimeout decision, so the stop has no error', async () => {
     const manual = manualClock()
-    const app = createContainer({ logger: createNoopLogger(), clock: manual.clock })
+    const app = createContainer({
+      logger: createNoopLogger(),
+      clock: manual.clock,
+    })
     const gate = deferred()
     provide(app, 'airi.tray', {
       timeouts: { stop: 20 },
-      onTimeout: context => context.hook === 'stop' ? context.decide.handled({ reason: 'the tray closes with the process' }) : undefined,
+      onTimeout: context => context.hook === 'stop'
+        ? context.decide.handled({ reason: 'the tray closes with the process' })
+        : undefined,
       build: ({ on }) => {
         on('stop', () => gate.promise)
         return 'tray'
@@ -221,7 +270,10 @@ describe('stop timeouts', () => {
 
   it('waits for a stop without a configured timeout', async () => {
     const manual = manualClock()
-    const app = createContainer({ logger: createNoopLogger(), clock: manual.clock })
+    const app = createContainer({
+      logger: createNoopLogger(),
+      clock: manual.clock,
+    })
     const gate = deferred()
     provide(app, 'airi.tray', ({ on }) => {
       on('stop', () => gate.promise)
@@ -244,7 +296,12 @@ describe('stop timeouts of container effects', () => {
   it('ends a container effect that awaits the disposal of its own container without a signal, warns, records it, and the disposal resolves', async () => {
     const manual = manualClock()
     const { logger, warnings } = warningLogger()
-    const session = createContainer({ logger, clock: manual.clock, owner: { kind: 'extension', id: 'a' }, timeouts: { stop: 100 } })
+    const session = createContainer({
+      logger,
+      clock: manual.clock,
+      owner: { kind: 'extension', id: 'a' },
+      timeouts: { stop: 100 },
+    })
     const later = vi.fn()
     let cleanupDone = false
     effect(session, () => later)
@@ -265,7 +322,15 @@ describe('stop timeouts of container effects', () => {
     // The remaining effects still run after the timeout.
     expect(later).toHaveBeenCalledTimes(1)
     expect(records.filter(record => record.type === 'timeout')).toEqual([
-      expect.objectContaining({ type: 'timeout', key: '', owner: { kind: 'extension', id: 'a' }, instanceId: undefined, hook: 'stop', timeoutMs: 100, attempt: 1 }),
+      expect.objectContaining({
+        type: 'timeout',
+        key: '',
+        owner: { kind: 'extension', id: 'a' },
+        instanceId: undefined,
+        hook: 'stop',
+        timeoutMs: 100,
+        attempt: 1,
+      }),
     ])
     expect(warnings).toEqual([
       'The effects of the container {"kind":"extension","id":"a"} did not settle within the stop timeout of 100ms. injeca stopped waiting for them, and the disposal continues. '
@@ -278,8 +343,15 @@ describe('stop timeouts of container effects', () => {
   it('uses the stop timeout of the nearest ancestor, and warns for a late failure', async () => {
     const manual = manualClock()
     const { logger, warnings } = warningLogger()
-    const host = createContainer({ logger, clock: manual.clock, timeouts: { stop: 40 } })
-    const session = createContainer({ parent: host, owner: { kind: 'extension', id: 'a' } })
+    const host = createContainer({
+      logger,
+      clock: manual.clock,
+      timeouts: { stop: 40 },
+    })
+    const session = createContainer({
+      parent: host,
+      owner: { kind: 'extension', id: 'a' },
+    })
     const gate = deferred()
     effect(session, () => async () => {
       await gate.promise
@@ -302,7 +374,11 @@ describe('stop timeouts of container effects', () => {
   it('records nothing for container effects that settle in time, and keeps their errors', async () => {
     const manual = manualClock()
     const { logger, warnings } = warningLogger()
-    const app = createContainer({ logger, clock: manual.clock, timeouts: { stop: 100 } })
+    const app = createContainer({
+      logger,
+      clock: manual.clock,
+      timeouts: { stop: 100 },
+    })
     const failure = new Error('The effect failed in time.')
     const gate = deferred()
     effect(app, () => async () => {
@@ -334,7 +410,11 @@ describe('late failures of abandoned cleanups', () => {
   it('warns and records a stop hook that rejects after the stop timeout', async () => {
     const manual = manualClock()
     const { logger, warnings } = warningLogger()
-    const app = createContainer({ logger, clock: manual.clock, timeouts: { stop: 40 } })
+    const app = createContainer({
+      logger,
+      clock: manual.clock,
+      timeouts: { stop: 40 },
+    })
     const gate = deferred()
     provide(app, 'airi.tray', ({ on }) => {
       on('stop', async () => {
@@ -357,13 +437,23 @@ describe('late failures of abandoned cleanups', () => {
       expect.stringContaining('did not settle within the stop timeout'),
       'The \'stop\' hook of \'airi.tray\' failed after injeca stopped waiting for it: The tray closed late.',
     ])
-    expect(records).toContainEqual(expect.objectContaining({ type: 'decision', key: 'airi.tray', hook: 'stop', decision: 'fail', ignored: true }))
+    expect(records).toContainEqual(expect.objectContaining({
+      type: 'decision',
+      key: 'airi.tray',
+      hook: 'stop',
+      decision: 'fail',
+      ignored: true,
+    }))
   })
 
   it('warns for an effect disposer that rejects after the stop timeout, also when injeca did not wait for it at all', async () => {
     const manual = manualClock()
     const { logger, warnings } = warningLogger()
-    const app = createContainer({ logger, clock: manual.clock, timeouts: { stop: 40 } })
+    const app = createContainer({
+      logger,
+      clock: manual.clock,
+      timeouts: { stop: 40 },
+    })
     const gate = deferred()
     provide(app, 'airi.window', ({ effect }) => {
       effect(() => async () => {
@@ -394,7 +484,11 @@ describe('late failures of abandoned cleanups', () => {
   it('does not warn twice for a cleanup that rethrows the timeout of its signal', async () => {
     const manual = manualClock()
     const { logger, warnings } = warningLogger()
-    const app = createContainer({ logger, clock: manual.clock, timeouts: { stop: 40 } })
+    const app = createContainer({
+      logger,
+      clock: manual.clock,
+      timeouts: { stop: 40 },
+    })
     provide(app, 'airi.tray', ({ on }) => {
       on('stop', ({ signal }) => new Promise<void>((_, reject) => {
         signal.addEventListener('abort', () => reject(signal.reason), { once: true })
@@ -408,7 +502,9 @@ describe('late failures of abandoned cleanups', () => {
     manual.advance(40)
     await expect(stopped).resolves.toBeUndefined()
     await settleLate()
-    expect(warnings).toEqual([expect.stringContaining('did not settle within the stop timeout')])
+    expect(warnings).toEqual([
+      expect.stringContaining('did not settle within the stop timeout'),
+    ])
   })
 
   it('warns for a superseded start hook that rejects later, but not for one that follows its abort', async () => {

@@ -54,7 +54,9 @@ interface Member {
 
 /** The unit that a `tx.replace` names now. A stale registration, or a key without a registration, fails. */
 function replaceTarget(container: ContainerNode, entry: TransactionEntry): UnitNode {
-  const target = entry.target ? currentUnit(entry.target) : slotOf(container, entry.name)()
+  const target = entry.target
+    ? currentUnit(entry.target)
+    : slotOf(container, entry.name)()
   if (!target || !target.signals.present())
     throw new StaleRegistrationError(`The transaction replaces '${entry.name}', but the container has no current registration for it.`)
   if (target.signals.phase() === 'stopping')
@@ -68,11 +70,15 @@ function createMembers(transaction: TransactionNode): Member[] {
   const { container } = transaction
   assertActive(container, 'commit a transaction')
 
-  const incomplete = [...transaction.entries.values()].filter(entry => !entry.definition && !entry.optional)
+  const incomplete = [
+    ...transaction.entries.values(),
+  ].filter(entry => !entry.definition && !entry.optional)
   if (incomplete.length > 0)
     throw new TransactionIncompleteError(`These declared units have no provide: ${incomplete.map(entry => `'${entry.name}'`).join(', ')}.`)
 
-  const entries = [...transaction.entries.values()].filter(entry => entry.definition)
+  const entries = [
+    ...transaction.entries.values(),
+  ].filter(entry => entry.definition)
   const targets = new Map<TransactionEntry, UnitNode>()
   for (const entry of entries) {
     if (entry.replace)
@@ -88,7 +94,10 @@ function createMembers(transaction: TransactionNode): Member[] {
       const target = targets.get(entry)
       const extra = { phase: 'declared' as const, transaction }
       if (!target) {
-        members.push({ entry, unit: unitOf(container, entry.name, definition, entry.exclusive, { ...extra, registration: entry.registration }) })
+        members.push({
+          entry,
+          unit: unitOf(container, entry.name, definition, entry.exclusive, { ...extra, registration: entry.registration }),
+        })
         continue
       }
 
@@ -128,8 +137,15 @@ function publishMembers(transaction: TransactionNode, members: readonly Member[]
           registration.current = unit
       }
 
-      if (unit.signals.present())
-        setPhase(unit, built.has(unit) ? 'starting' : 'pending', { reason: built.has(unit) ? 'The transaction committed.' : 'The transaction committed. The unit waits for its dependencies.' })
+      if (unit.signals.present()) {
+        setPhase(unit, built.has(unit)
+          ? 'starting'
+          : 'pending', {
+          reason: built.has(unit)
+            ? 'The transaction committed.'
+            : 'The transaction committed. The unit waits for its dependencies.',
+        })
+      }
     }
   })
 }
@@ -142,7 +158,9 @@ async function commit(transaction: TransactionNode): Promise<void> {
   const outcome = await buildMembers(transaction, order, byName)
   if (outcome.kind !== 'built') {
     await untracked(() => rollbackMembers(byName, outcome.built))
-    throw outcome.kind === 'failed' ? outcome.error : transaction.abortError
+    throw outcome.kind === 'failed'
+      ? outcome.error
+      : transaction.abortError
   }
 
   untracked(() => publishMembers(transaction, members, new Set(outcome.built.keys())))
@@ -164,8 +182,11 @@ function startCommit(transaction: TransactionNode, options: unknown): Promise<vo
   catch (error) {
     return Promise.reject(error)
   }
-  if (transaction.state !== 'open')
-    return Promise.reject(new InvalidArgumentError(`The transaction is ${transaction.state === 'aborted' ? 'aborted' : 'already committed'}.`))
+  if (transaction.state !== 'open') {
+    return Promise.reject(new InvalidArgumentError(`The transaction is ${transaction.state === 'aborted'
+      ? 'aborted'
+      : 'already committed'}.`))
+  }
   if (signal?.aborted) {
     void abortTransaction(transaction, signal.reason)
     return Promise.reject(signal.reason)
@@ -211,7 +232,18 @@ function assertOpen(transaction: TransactionNode, action: string): void {
 function entryOf(transaction: TransactionNode, name: string, exclusive: boolean): TransactionEntry {
   let entry = transaction.entries.get(name)
   if (!entry) {
-    entry = { name, declared: undefined, optional: false, definition: undefined, replace: false, target: undefined, registration: undefined, exclusive, visibility: 'local', reservation: undefined }
+    entry = {
+      name,
+      declared: undefined,
+      optional: false,
+      definition: undefined,
+      replace: false,
+      target: undefined,
+      registration: undefined,
+      exclusive,
+      visibility: 'local',
+      reservation: undefined,
+    }
     transaction.entries.set(name, entry)
   }
 
@@ -295,14 +327,18 @@ export function transaction(container: Container): Transaction {
     const entry = entryOf(state, name, false)
     entry.exclusive ||= isExclusiveKey(key)
     // A provide without its own edges uses the edges of the declaration.
-    const definition: UnitDefinition = read.edges.length === 0 && entry.declared ? { ...read, edges: entry.declared } : read
+    const definition: UnitDefinition = read.edges.length === 0 && entry.declared
+      ? { ...read, edges: entry.declared }
+      : read
     const registration: RegistrationNode = createRegistration(node, name, entry.exclusive)
     entry.definition = definition
     entry.registration = registration
     entry.visibility = definition.visibility
     untracked(() => reserveKey(state, entry))
 
-    return registrationApi(registration, { withdraw: options => withdrawEntry(entry, registration, options) })
+    return registrationApi(registration, {
+      withdraw: options => withdrawEntry(entry, registration, options),
+    })
   }) as TransactionProvide
 
   const replace = ((key: KeyReference, option: unknown): void => {
@@ -313,7 +349,9 @@ export function transaction(container: Container): Transaction {
 
     const target = registrationOf(key)
     const entry = entryOf(state, name, target?.exclusive ?? false)
-    entry.definition = readDefinition(name, option, untracked(() => (target ? currentUnit(target) : slotOf(node, name)())))
+    entry.definition = readDefinition(name, option, untracked(() => (target
+      ? currentUnit(target)
+      : slotOf(node, name)())))
     entry.replace = true
     entry.target = target
     // A replacement keeps the current registration of the key, so it reserves nothing.

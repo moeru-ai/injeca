@@ -13,7 +13,9 @@ export function demandProviders(unit: UnitNode): void {
   for (const edge of unit.edges) {
     for (const keyName of edge.candidates) {
       const candidates = candidatesOf(unit.scope, keyName, unit)
-      const providers = candidates.map(registration => registration.instances === 'per-container' ? ensureConsumerUnit(registration, unit.scope, unit) : registration)
+      const providers = candidates.map(registration => registration.instances === 'per-container'
+        ? ensureConsumerUnit(registration, unit.scope, unit)
+        : registration)
       const [nearest] = providers
       if (nearest && !nearest.signals.serving() && !nearest.signals.demanded())
         nearest.signals.demanded(true)

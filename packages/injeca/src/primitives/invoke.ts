@@ -28,7 +28,9 @@ export function invokeIn(container: Container, option: InvokeAnyOption): Invocat
   let callback: unknown
   let dependsOn: unknown
   try {
-    const invocationObject: { callback?: unknown, dependsOn?: unknown } = typeof option === 'function' ? { callback: option } : option
+    const invocationObject: { callback?: unknown, dependsOn?: unknown } = typeof option === 'function'
+      ? { callback: option }
+      : option
     callback = invocationObject.callback
     dependsOn = invocationObject.dependsOn
   }
@@ -46,7 +48,13 @@ export function invokeIn(container: Container, option: InvokeAnyOption): Invocat
   const registered = untracked(() => {
     let unit: UnitNode | undefined
     batch(() => {
-      unit = createUnit({ container: node, kind: 'invocation', name, edges, build })
+      unit = createUnit({
+        container: node,
+        kind: 'invocation',
+        name,
+        edges,
+        build,
+      })
       node.units.add(unit)
     })
 
@@ -55,5 +63,8 @@ export function invokeIn(container: Container, option: InvokeAnyOption): Invocat
 
   traceLoggerOf(container)?.invoke(edges.map(edge => edge.keyName))
 
-  return Object.freeze({ key: name, withdraw: (options?: WithdrawOptions) => withdrawInvocation(registered, options) })
+  return Object.freeze({
+    key: name,
+    withdraw: (options?: WithdrawOptions) => withdrawInvocation(registered, options),
+  })
 }

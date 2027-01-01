@@ -79,7 +79,12 @@ export function prepareInstance(unit: UnitNode, snapshot: Snapshot): InstanceNod
     bindings,
     extraHolds: new Set(),
     held: new Set(),
-    hooks: { 'start': [], 'stop': [], 'dependency-change': [], 'dependency-status-change': [] },
+    hooks: {
+      'start': [],
+      'stop': [],
+      'dependency-change': [],
+      'dependency-status-change': [],
+    },
     hookStates: new Map(),
     handled,
     effects: [],
@@ -129,7 +134,10 @@ function completeBuild(unit: UnitNode, instance: InstanceNode, result: BuildResu
   unit.busy = false
 
   if (!result.ok) {
-    unit.stopIntent = mergeIntent(unit.stopIntent, { failure: { error: result.error }, reason: 'The build failed.' })
+    unit.stopIntent = mergeIntent(unit.stopIntent, {
+      failure: { error: result.error },
+      reason: 'The build failed.',
+    })
     void teardown(unit, instance, false)
     return
   }

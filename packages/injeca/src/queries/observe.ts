@@ -10,16 +10,37 @@ import { untracked } from '../helpers/signals'
 function replayOf(unit: UnitNode): ObserveRecord[] {
   const owner = unit.container.owner
   const instanceId = unit.signals.instance()?.id
-  const records: ObserveRecord[] = [{ type: 'phase', key: unit.name, owner, instanceId, from: undefined, to: unit.signals.phase() }]
+  const records: ObserveRecord[] = [
+    {
+      type: 'phase',
+      key: unit.name,
+      owner,
+      instanceId,
+      from: undefined,
+      to: unit.signals.phase(),
+    },
+  ]
   const status = unit.signals.effective()
-  if (status)
-    records.push({ type: 'status', key: unit.name, owner, instanceId, from: undefined, to: status.status, ...statusFields(status) })
+  if (status) {
+    records.push({
+      type: 'status',
+      key: unit.name,
+      owner,
+      instanceId,
+      from: undefined,
+      to: status.status,
+      ...statusFields(status),
+    })
+  }
 
   return records
 }
 
 function subtree(container: ContainerNode): ContainerNode[] {
-  return [container, ...[...container.children].flatMap(subtree)]
+  return [
+    container,
+    ...[...container.children].flatMap(subtree),
+  ]
 }
 
 /**

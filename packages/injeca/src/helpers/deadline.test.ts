@@ -15,7 +15,13 @@ function never<T>(): { readonly promise: Promise<T>, readonly resolve: (value: T
 
 describe('openDeadline', () => {
   it('waits without a deadline, and has no signal without a source', async () => {
-    const deadline = openDeadline({ clock: manualClock().clock, ms: undefined, reason: () => 'late', onTimeout: () => {}, onLateFailure: () => {} })
+    const deadline = openDeadline({
+      clock: manualClock().clock,
+      ms: undefined,
+      reason: () => 'late',
+      onTimeout: () => {},
+      onLateFailure: () => {},
+    })
     expect(deadline.signal).toBeUndefined()
     await expect(deadline.run(Promise.resolve(1))).resolves.toEqual({ value: 1 })
     await expect(deadline.run(Promise.reject(new Error('broken')))).rejects.toThrow('broken')
@@ -25,7 +31,13 @@ describe('openDeadline', () => {
     const { clock, advance, pending } = manualClock()
     const onTimeout = vi.fn()
     const onLateFailure = vi.fn()
-    const deadline = openDeadline({ clock, ms: 10, reason: () => 'late', onTimeout, onLateFailure })
+    const deadline = openDeadline({
+      clock,
+      ms: 10,
+      reason: () => 'late',
+      onTimeout,
+      onLateFailure,
+    })
     const slow = never<number>()
     const late = vi.fn()
 
@@ -53,7 +65,14 @@ describe('openDeadline', () => {
     const { clock, advance } = manualClock()
     const source = new AbortController()
     const onLateFailure = vi.fn()
-    const deadline = openDeadline({ clock, ms: 10, reason: () => 'late', sources: [source.signal], onTimeout: () => {}, onLateFailure })
+    const deadline = openDeadline({
+      clock,
+      ms: 10,
+      reason: () => 'late',
+      sources: [source.signal],
+      onTimeout: () => {},
+      onLateFailure,
+    })
     const first = never<void>()
     const second = never<void>()
 

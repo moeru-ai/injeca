@@ -35,7 +35,9 @@ function withdrawWith(release: () => UnitNode | undefined, options: unknown): Pr
     return Promise.resolve(true)
   }
 
-  return abortable(withdrawal, signal, reason => recordAbortedWait(untracked(() => unit.signals.phase()) === 'withdrawn' ? [] : [unit], 'withdraw', reason))
+  return abortable(withdrawal, signal, reason => recordAbortedWait(untracked(() => unit.signals.phase()) === 'withdrawn'
+    ? []
+    : [unit], 'withdraw', reason))
 }
 
 /** The `withdraw()` of a registration. Resolves `false` for a stale registration. */
@@ -45,5 +47,7 @@ export function withdrawRegistration(registration: RegistrationNode, options?: u
 
 /** The `withdraw()` of an invocation. Resolves `false` when it is already withdrawn. */
 export function withdrawInvocation(unit: UnitNode, options?: unknown): Promise<boolean> {
-  return withdrawWith(() => releasePresent(unit) ? unit : undefined, options)
+  return withdrawWith(() => releasePresent(unit)
+    ? unit
+    : undefined, options)
 }

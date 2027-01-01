@@ -78,27 +78,43 @@ const unit: Scenario = {
   ],
   file: 'config.ts',
   section: 'basic-usage',
-  nodes: [{ id: 'config', x: 0, y: 0 }],
+  nodes: [
+    { id: 'config', x: 0, y: 0 },
+  ],
   edges: [],
-  variants: [{
-    id: 'main',
-    primitive: 'provide()',
-    tone: 'good',
-    outcome: 'One instance',
-    summary: 'config builds once, and its returned value is the instance v1.',
-    key: 2,
-    run: async (lab) => {
-      provide(lab.host, 'config', async () => {
-        await lab.gate('config')
-        return {}
-      })
-      await lab.step('provide(): config is registered and waits for start().', { focus: ['config'], note: 'registered', lines: [1] })
-      lab.start()
-      await lab.step('start(): injeca calls the build function of config.', { focus: ['config'], note: 'build runs', lines: [3] })
-      lab.open('config')
-      await lab.step('config is running. resolve() returns its instance, v1.', { focus: ['config'], note: 'v1 is ready', lines: [4] })
+  variants: [
+    {
+      id: 'main',
+      primitive: 'provide()',
+      tone: 'good',
+      outcome: 'One instance',
+      summary: 'config builds once, and its returned value is the instance v1.',
+      key: 2,
+      run: async (lab) => {
+        provide(lab.host, 'config', async () => {
+          await lab.gate('config')
+          return {}
+        })
+        await lab.step('provide(): config is registered and waits for start().', {
+          focus: ['config'],
+          note: 'registered',
+          lines: [1],
+        })
+        lab.start()
+        await lab.step('start(): injeca calls the build function of config.', {
+          focus: ['config'],
+          note: 'build runs',
+          lines: [3],
+        })
+        lab.open('config')
+        await lab.step('config is running. resolve() returns its instance, v1.', {
+          focus: ['config'],
+          note: 'v1 is ready',
+          lines: [4],
+        })
+      },
     },
-  }],
+  ],
 }
 
 // Dependencies --------------------------------------------------------------------------------------------------------
@@ -114,38 +130,59 @@ const dependency: Scenario = {
   ],
   file: 'server.ts',
   section: 'basic-usage',
-  nodes: [{ id: 'config', x: 0, y: 0 }, { id: 'server', x: 1, y: 0 }],
-  edges: [{ from: 'server', to: 'config' }],
-  variants: [{
-    id: 'main',
-    primitive: 'dependsOn',
-    tone: 'good',
-    outcome: 'Provider first',
-    summary: 'server waits for config, then builds with its value.',
-    key: 0,
-    run: async (lab) => {
-      let builds = 0
-      provide(lab.host, 'server', {
-        dependsOn: { config: 'config' },
-        build: async () => {
-          if (++builds === 1)
-            await lab.gate('server')
+  nodes: [
+    { id: 'config', x: 0, y: 0 },
+    { id: 'server', x: 1, y: 0 },
+  ],
+  edges: [
+    { from: 'server', to: 'config' },
+  ],
+  variants: [
+    {
+      id: 'main',
+      primitive: 'dependsOn',
+      tone: 'good',
+      outcome: 'Provider first',
+      summary: 'server waits for config, then builds with its value.',
+      key: 0,
+      run: async (lab) => {
+        let builds = 0
+        provide(lab.host, 'server', {
+          dependsOn: { config: 'config' },
+          build: async () => {
+            if (++builds === 1)
+              await lab.gate('server')
+            return {}
+          },
+        })
+        lab.start()
+        await lab.step('server depends on config. config is not registered yet, so server waits.', {
+          focus: ['server'],
+          note: 'waits for config',
+          lines: [1, 2],
+        })
+        provide(lab.host, 'config', async () => {
+          await lab.gate('config')
           return {}
-        },
-      })
-      lab.start()
-      await lab.step('server depends on config. config is not registered yet, so server waits.', { focus: ['server'], note: 'waits for config', lines: [1, 2] })
-      provide(lab.host, 'config', async () => {
-        await lab.gate('config')
-        return {}
-      })
-      await lab.step('provide(\'config\'): config builds first.', { focus: ['config'], note: 'builds first', lines: [6] })
-      lab.open('config')
-      await lab.step('config is running. Now server builds with the value of config.', { focus: ['server'], note: 'gets config', lines: [3] })
-      lab.open('server')
-      await lab.step('server is running.', { focus: ['config', 'server'] })
+        })
+        await lab.step('provide(\'config\'): config builds first.', {
+          focus: ['config'],
+          note: 'builds first',
+          lines: [6],
+        })
+        lab.open('config')
+        await lab.step('config is running. Now server builds with the value of config.', {
+          focus: ['server'],
+          note: 'gets config',
+          lines: [3],
+        })
+        lab.open('server')
+        await lab.step('server is running.', {
+          focus: ['config', 'server'],
+        })
+      },
     },
-  }],
+  ],
 }
 
 // Start and stop ------------------------------------------------------------------------------------------------------
@@ -161,35 +198,66 @@ const lifecycle: Scenario = {
   ],
   file: 'server.ts',
   section: 'lifecycle-in-build',
-  nodes: [{ id: 'config', x: 0, y: 0 }, { id: 'server', x: 1, y: 0 }, { id: 'routes', x: 2, y: 0 }],
-  edges: [{ from: 'server', to: 'config' }, { from: 'routes', to: 'server' }],
-  variants: [{
-    id: 'main',
-    primitive: 'stop()',
-    tone: 'good',
-    outcome: 'Dependents stop first',
-    summary: 'routes runs its stop hook first, then server, then config.',
-    key: 1,
-    run: async (lab) => {
-      const stopping = (name: string) => ({ on }: { on: (hook: 'stop', handler: () => Promise<void>) => void }) => {
-        on('stop', () => lab.gate(`stop-${name}`))
-        return {}
-      }
-      provide(lab.host, 'config', stopping('config'))
-      provide(lab.host, 'server', { dependsOn: { config: 'config' }, build: stopping('server') })
-      provide(lab.host, 'routes', { dependsOn: { server: 'server' }, build: stopping('routes') })
-      lab.start()
-      await lab.step('start(): config starts first, then server, then routes.', { lines: [5, 11] })
-      lab.track('stop()', stop(lab.host))
-      await lab.step('stop(): all three enter stopping. Nothing depends on routes, so its stop hook runs first while server and config wait.', { focus: ['routes'], note: 'stop hook runs', lines: [12] })
-      lab.open('stop-routes')
-      await lab.step('routes has stopped. Now server closes while config still waits.', { focus: ['server'], note: 'stop hook runs', lines: [6] })
-      lab.open('stop-server')
-      await lab.step('server has stopped. config stops last.', { focus: ['config'], note: 'stop hook runs', lines: [6] })
-      lab.open('stop-config')
-      await lab.step('All stopped. The registrations stay, so start() can build them again.', { lines: [12] })
+  nodes: [
+    { id: 'config', x: 0, y: 0 },
+    { id: 'server', x: 1, y: 0 },
+    { id: 'routes', x: 2, y: 0 },
+  ],
+  edges: [
+    { from: 'server', to: 'config' },
+    { from: 'routes', to: 'server' },
+  ],
+  variants: [
+    {
+      id: 'main',
+      primitive: 'stop()',
+      tone: 'good',
+      outcome: 'Dependents stop first',
+      summary: 'routes runs its stop hook first, then server, then config.',
+      key: 1,
+      run: async (lab) => {
+        const stopping = (name: string) => ({ on }: { on: (hook: 'stop', handler: () => Promise<void>) => void }) => {
+          on('stop', () => lab.gate(`stop-${name}`))
+          return {}
+        }
+        provide(lab.host, 'config', stopping('config'))
+        provide(lab.host, 'server', {
+          dependsOn: { config: 'config' },
+          build: stopping('server'),
+        })
+        provide(lab.host, 'routes', {
+          dependsOn: { server: 'server' },
+          build: stopping('routes'),
+        })
+        lab.start()
+        await lab.step('start(): config starts first, then server, then routes.', {
+          lines: [5, 11],
+        })
+        lab.track('stop()', stop(lab.host))
+        await lab.step('stop(): all three enter stopping. Nothing depends on routes, so its stop hook runs first while server and config wait.', {
+          focus: ['routes'],
+          note: 'stop hook runs',
+          lines: [12],
+        })
+        lab.open('stop-routes')
+        await lab.step('routes has stopped. Now server closes while config still waits.', {
+          focus: ['server'],
+          note: 'stop hook runs',
+          lines: [6],
+        })
+        lab.open('stop-server')
+        await lab.step('server has stopped. config stops last.', {
+          focus: ['config'],
+          note: 'stop hook runs',
+          lines: [6],
+        })
+        lab.open('stop-config')
+        await lab.step('All stopped. The registrations stay, so start() can build them again.', {
+          lines: [12],
+        })
+      },
     },
-  }],
+  ],
 }
 
 // Swap a provider -----------------------------------------------------------------------------------------------------
@@ -208,7 +276,10 @@ function swapGraph(lab: Lab, options: { handler?: boolean, gateSpeech?: boolean 
       return {}
     },
   })
-  provide(lab.host, 'app', { dependsOn: { speech }, build: value })
+  provide(lab.host, 'app', {
+    dependsOn: { speech },
+    build: value,
+  })
   return tts
 }
 
@@ -224,8 +295,15 @@ const swap: Scenario = {
   question: 'How does the app switch to tts v2?',
   file: 'reload.ts',
   section: 'atomic-replacement',
-  nodes: [{ id: 'tts', x: 0, y: 0 }, { id: 'speech', x: 1, y: 0 }, { id: 'app', x: 2, y: 0 }],
-  edges: [{ from: 'speech', to: 'tts' }, { from: 'app', to: 'speech' }],
+  nodes: [
+    { id: 'tts', x: 0, y: 0 },
+    { id: 'speech', x: 1, y: 0 },
+    { id: 'app', x: 2, y: 0 },
+  ],
+  edges: [
+    { from: 'speech', to: 'tts' },
+    { from: 'app', to: 'speech' },
+  ],
   variants: [
     {
       id: 'withdraw',
@@ -239,14 +317,25 @@ const swap: Scenario = {
         lab.start()
         await lab.step('start(): tts, speech, and app are running.')
         lab.track('withdraw()', tts.withdraw())
-        await lab.step('withdraw(): app and speech stop first, then tts is withdrawn. app cannot serve now.', { focus: ['app', 'speech', 'tts'], note: 'stopped', lines: [1] })
+        await lab.step('withdraw(): app and speech stop first, then tts is withdrawn. app cannot serve now.', {
+          focus: ['app', 'speech', 'tts'],
+          note: 'stopped',
+          lines: [1],
+        })
         provide(lab.host, 'tts', async () => {
           await lab.gate('tts-2')
           return {}
         })
-        await lab.step('provide(): the new tts builds while speech and app wait.', { focus: ['tts'], note: 'v2 builds', lines: [2] })
+        await lab.step('provide(): the new tts builds while speech and app wait.', {
+          focus: ['tts'],
+          note: 'v2 builds',
+          lines: [2],
+        })
         lab.open('tts-2')
-        await lab.step('tts v2 is running. speech and app build again from the start.', { focus: ['speech', 'app'], note: 'rebuilt' })
+        await lab.step('tts v2 is running. speech and app build again from the start.', {
+          focus: ['speech', 'app'],
+          note: 'rebuilt',
+        })
       },
     },
     {
@@ -264,11 +353,21 @@ const swap: Scenario = {
           await lab.gate('tts-2')
           return {}
         }))
-        await lab.step('replace(): tts v2 builds alongside v1 while v1 keeps serving speech.', { focus: ['tts'], note: 'v2 builds, v1 serves', lines: [1] })
+        await lab.step('replace(): tts v2 builds alongside v1 while v1 keeps serving speech.', {
+          focus: ['tts'],
+          note: 'v2 builds, v1 serves',
+          lines: [1],
+        })
         lab.open('tts-2')
-        await lab.step('tts swaps to v2. speech v2 builds while speech v1 keeps serving app.', { focus: ['speech'], note: 'v1 still serves app' })
+        await lab.step('tts swaps to v2. speech v2 builds while speech v1 keeps serving app.', {
+          focus: ['speech'],
+          note: 'v1 still serves app',
+        })
         lab.open('speech-2')
-        await lab.step('speech swaps, then app. Each old instance stops once nothing uses it.', { focus: ['speech', 'app'], note: 'swapped' })
+        await lab.step('speech swaps, then app. Each old instance stops once nothing uses it.', {
+          focus: ['speech', 'app'],
+          note: 'swapped',
+        })
       },
     },
     {
@@ -286,9 +385,17 @@ const swap: Scenario = {
           await lab.gate('tts-2')
           return {}
         }))
-        await lab.step('replace(): tts v2 builds alongside v1.', { focus: ['tts'], note: 'v2 builds', lines: [7] })
+        await lab.step('replace(): tts v2 builds alongside v1.', {
+          focus: ['tts'],
+          note: 'v2 builds',
+          lines: [7],
+        })
         lab.open('tts-2')
-        await lab.step('tts swaps to v2. The handler of speech takes v2 in place: speech stays v1, and app does not change.', { focus: ['speech'], note: 'stays v1', lines: [2, 3, 4] })
+        await lab.step('tts swaps to v2. The handler of speech takes v2 in place: speech stays v1, and app does not change.', {
+          focus: ['speech'],
+          note: 'stays v1',
+          lines: [2, 3, 4],
+        })
       },
     },
   ],
@@ -304,9 +411,20 @@ function statusGraph(lab: Lab) {
       return {}
     },
   })
-  const chat = provide(lab.host, 'chat', { dependsOn: { llm }, build: value })
-  provide(lab.host, 'notes', { dependsOn: { llm: optional(llm) }, build: value })
-  provide(lab.host, 'app', { dependsOn: { chat }, build: value })
+  const chat = provide(lab.host, 'chat', {
+    dependsOn: { llm },
+    build: value,
+  })
+  provide(lab.host, 'notes', {
+    dependsOn: {
+      llm: optional(llm),
+    },
+    build: value,
+  })
+  provide(lab.host, 'app', {
+    dependsOn: { chat },
+    build: value,
+  })
   return { llm, control }
 }
 
@@ -322,8 +440,17 @@ const status: Scenario = {
   question: 'The connection of llm drops. What happens to the units that depend on it?',
   file: 'llm.ts',
   section: 'status',
-  nodes: [{ id: 'llm', x: 0, y: 0.5 }, { id: 'chat', x: 1, y: 0 }, { id: 'notes', x: 1, y: 1 }, { id: 'app', x: 2, y: 0 }],
-  edges: [{ from: 'chat', to: 'llm' }, { from: 'notes', to: 'llm', optional: true }, { from: 'app', to: 'chat' }],
+  nodes: [
+    { id: 'llm', x: 0, y: 0.5 },
+    { id: 'chat', x: 1, y: 0 },
+    { id: 'notes', x: 1, y: 1 },
+    { id: 'app', x: 2, y: 0 },
+  ],
+  edges: [
+    { from: 'chat', to: 'llm' },
+    { from: 'notes', to: 'llm', optional: true },
+    { from: 'app', to: 'chat' },
+  ],
   variants: [
     {
       id: 'unavailable',
@@ -337,9 +464,17 @@ const status: Scenario = {
         lab.start()
         await lab.step('start(): all units are running and ready.')
         control.setStatus!('unavailable', { reason: 'reconnecting' })
-        await lab.step('llm is unavailable. chat and app become unavailable with the same instances, while notes stays ready.', { focus: ['llm', 'chat', 'app'], note: 'unavailable', lines: [3] })
+        await lab.step('llm is unavailable. chat and app become unavailable with the same instances, while notes stays ready.', {
+          focus: ['llm', 'chat', 'app'],
+          note: 'unavailable',
+          lines: [3],
+        })
         control.setStatus!('ready')
-        await lab.step('llm reconnects. ready status flows back down without a rebuild.', { focus: ['llm', 'chat', 'app'], note: 'ready again', lines: [4] })
+        await lab.step('llm reconnects. ready status flows back down without a rebuild.', {
+          focus: ['llm', 'chat', 'app'],
+          note: 'ready again',
+          lines: [4],
+        })
       },
     },
     {
@@ -354,9 +489,17 @@ const status: Scenario = {
         lab.start()
         await lab.step('start(): all units are running and ready.')
         control.setStatus!('degraded', { reason: 'fallback model' })
-        await lab.step('llm is degraded. chat and app become degraded too, while notes stays ready.', { focus: ['llm', 'chat', 'app'], note: 'degraded', lines: [1] })
+        await lab.step('llm is degraded. chat and app become degraded too, while notes stays ready.', {
+          focus: ['llm', 'chat', 'app'],
+          note: 'degraded',
+          lines: [1],
+        })
         control.setStatus!('ready')
-        await lab.step('llm is ready again, and its dependents recover with it.', { focus: ['llm', 'chat', 'app'], note: 'ready again', lines: [2] })
+        await lab.step('llm is ready again, and its dependents recover with it.', {
+          focus: ['llm', 'chat', 'app'],
+          note: 'ready again',
+          lines: [2],
+        })
       },
     },
     {
@@ -371,7 +514,11 @@ const status: Scenario = {
         lab.start()
         await lab.step('start(): all units are running and ready.')
         lab.track('withdraw()', llm.withdraw())
-        await lab.step('withdraw(): chat and app stop and wait. notes rebuilds without llm.', { focus: ['chat', 'app', 'notes'], note: 'stops and waits', lines: [1] })
+        await lab.step('withdraw(): chat and app stop and wait. notes rebuilds without llm.', {
+          focus: ['chat', 'app', 'notes'],
+          note: 'stops and waits',
+          lines: [1],
+        })
       },
     },
   ],
@@ -382,9 +529,19 @@ const status: Scenario = {
 function lateGraph(lab: Lab, kind: 'required' | 'optional' | 'first') {
   const remoteTts = defineKey<object>('remote-tts')
   const localTts = provide(lab.host, 'local-tts', value)
-  const tts = kind === 'required' ? remoteTts : kind === 'optional' ? optional(remoteTts) : firstAvailable(remoteTts, localTts)
-  const speech = provide(lab.host, 'speech', { dependsOn: { tts }, build: value })
-  provide(lab.host, 'app', { dependsOn: { speech }, build: value })
+  const tts = kind === 'required'
+    ? remoteTts
+    : kind === 'optional'
+      ? optional(remoteTts)
+      : firstAvailable(remoteTts, localTts)
+  const speech = provide(lab.host, 'speech', {
+    dependsOn: { tts },
+    build: value,
+  })
+  provide(lab.host, 'app', {
+    dependsOn: { speech },
+    build: value,
+  })
   return remoteTts
 }
 
@@ -400,8 +557,17 @@ const late: Scenario = {
   question: 'speech wants remote-tts, whose plugin loads later. What does speech do now?',
   file: 'speech.ts',
   section: 'keys-without-a-provider',
-  nodes: [{ id: 'remote-tts', x: 0, y: 0 }, { id: 'local-tts', x: 0, y: 1 }, { id: 'speech', x: 1, y: 0.5 }, { id: 'app', x: 2, y: 0.5 }],
-  edges: [{ from: 'speech', to: 'remote-tts' }, { from: 'speech', to: 'local-tts' }, { from: 'app', to: 'speech' }],
+  nodes: [
+    { id: 'remote-tts', x: 0, y: 0 },
+    { id: 'local-tts', x: 0, y: 1 },
+    { id: 'speech', x: 1, y: 0.5 },
+    { id: 'app', x: 2, y: 0.5 },
+  ],
+  edges: [
+    { from: 'speech', to: 'remote-tts' },
+    { from: 'speech', to: 'local-tts' },
+    { from: 'app', to: 'speech' },
+  ],
   variants: [
     {
       id: 'required',
@@ -410,13 +576,24 @@ const late: Scenario = {
       outcome: 'Waits for it',
       summary: 'speech and app wait and run no code. When the plugin provides remote-tts, they build and start.',
       key: 0,
-      edges: [{ from: 'speech', to: 'remote-tts' }, { from: 'app', to: 'speech' }],
+      edges: [
+        { from: 'speech', to: 'remote-tts' },
+        { from: 'app', to: 'speech' },
+      ],
       run: async (lab) => {
         const remoteTts = lateGraph(lab, 'required')
         lab.start()
-        await lab.step('start(): remote-tts has no provider yet. speech and app wait and run no code.', { focus: ['speech'], note: 'waits', lines: [1, 2] })
+        await lab.step('start(): remote-tts has no provider yet. speech and app wait and run no code.', {
+          focus: ['speech'],
+          note: 'waits',
+          lines: [1, 2],
+        })
         provide(lab.host, remoteTts, value)
-        await lab.step('The plugin provides remote-tts. speech and app build and start.', { focus: ['remote-tts', 'speech', 'app'], note: 'provided', lines: [5] })
+        await lab.step('The plugin provides remote-tts. speech and app build and start.', {
+          focus: ['remote-tts', 'speech', 'app'],
+          note: 'provided',
+          lines: [5],
+        })
       },
     },
     {
@@ -426,13 +603,23 @@ const late: Scenario = {
       outcome: 'Runs without it',
       summary: 'speech builds right away without a TTS. When remote-tts appears, speech gets a new instance that uses it, and app keeps serving.',
       key: 0,
-      edges: [{ from: 'speech', to: 'remote-tts', optional: true }, { from: 'app', to: 'speech' }],
+      edges: [
+        { from: 'speech', to: 'remote-tts', optional: true },
+        { from: 'app', to: 'speech' },
+      ],
       run: async (lab) => {
         const remoteTts = lateGraph(lab, 'optional')
         lab.start()
-        await lab.step('start(): speech builds right away without a TTS, and app starts next.', { focus: ['speech'], note: 'runs without tts', lines: [2, 3] })
+        await lab.step('start(): speech builds right away without a TTS, and app starts next.', {
+          focus: ['speech'],
+          note: 'runs without tts',
+          lines: [2, 3],
+        })
         provide(lab.host, remoteTts, value)
-        await lab.step('remote-tts is provided. speech and app switch to new instances without stopping.', { focus: ['remote-tts', 'speech'], note: 'v2 uses it' })
+        await lab.step('remote-tts is provided. speech and app switch to new instances without stopping.', {
+          focus: ['remote-tts', 'speech'],
+          note: 'v2 uses it',
+        })
       },
     },
     {
@@ -445,11 +632,21 @@ const late: Scenario = {
       run: async (lab) => {
         const remoteTts = lateGraph(lab, 'first')
         lab.start()
-        await lab.step('start(): remote-tts has no provider, so speech uses local-tts.', { focus: ['local-tts', 'speech'], note: 'uses local-tts', lines: [2] })
+        await lab.step('start(): remote-tts has no provider, so speech uses local-tts.', {
+          focus: ['local-tts', 'speech'],
+          note: 'uses local-tts',
+          lines: [2],
+        })
         const remote = provide(lab.host, remoteTts, value)
-        await lab.step('remote-tts is running. It comes first in the list, so speech switches to it.', { focus: ['remote-tts', 'speech'], note: 'switches to remote' })
+        await lab.step('remote-tts is running. It comes first in the list, so speech switches to it.', {
+          focus: ['remote-tts', 'speech'],
+          note: 'switches to remote',
+        })
         lab.track('withdraw()', remote.withdraw())
-        await lab.step('remote-tts is withdrawn. speech switches back to local-tts.', { focus: ['local-tts', 'speech'], note: 'back to local' })
+        await lab.step('remote-tts is withdrawn. speech switches back to local-tts.', {
+          focus: ['local-tts', 'speech'],
+          note: 'back to local',
+        })
       },
     },
   ],
@@ -469,8 +666,14 @@ function retryGraph(lab: Lab, fail: (decide: any) => unknown) {
       return {}
     },
   })
-  const monitor = provide(lab.host, 'monitor', { dependsOn: { device }, build: value })
-  provide(lab.host, 'app', { dependsOn: { monitor }, build: value })
+  const monitor = provide(lab.host, 'monitor', {
+    dependsOn: { device },
+    build: value,
+  })
+  provide(lab.host, 'app', {
+    dependsOn: { monitor },
+    build: value,
+  })
   return device
 }
 
@@ -486,8 +689,15 @@ const retry: Scenario = {
   question: 'device fails to connect on the first try. What happens?',
   file: 'device.ts',
   section: 'retries',
-  nodes: [{ id: 'device', x: 0, y: 0 }, { id: 'monitor', x: 1, y: 0 }, { id: 'app', x: 2, y: 0 }],
-  edges: [{ from: 'monitor', to: 'device' }, { from: 'app', to: 'monitor' }],
+  nodes: [
+    { id: 'device', x: 0, y: 0 },
+    { id: 'monitor', x: 1, y: 0 },
+    { id: 'app', x: 2, y: 0 },
+  ],
+  edges: [
+    { from: 'monitor', to: 'device' },
+    { from: 'app', to: 'monitor' },
+  ],
   variants: [
     {
       id: 'fail',
@@ -499,11 +709,21 @@ const retry: Scenario = {
       run: async (lab) => {
         const device = retryGraph(lab, decide => decide.fail(new Error('connect failed')))
         lab.start()
-        await lab.step('start(): the start hook of device fails. monitor and app wait.', { focus: ['device'], note: 'failed', lines: [6] })
+        await lab.step('start(): the start hook of device fails. monitor and app wait.', {
+          focus: ['device'],
+          note: 'failed',
+          lines: [6],
+        })
         lab.advance(2_000)
-        await lab.step('2 s later: nothing retries.', { focus: ['device'], note: 'still failed' })
+        await lab.step('2 s later: nothing retries.', {
+          focus: ['device'],
+          note: 'still failed',
+        })
         lab.track('replace()', device.replace(value))
-        await lab.step('replace() with a fixed build. device starts, followed by monitor and app.', { focus: ['device', 'monitor', 'app'], note: 'fixed' })
+        await lab.step('replace() with a fixed build. device starts, followed by monitor and app.', {
+          focus: ['device', 'monitor', 'app'],
+          note: 'fixed',
+        })
       },
     },
     {
@@ -516,11 +736,23 @@ const retry: Scenario = {
       run: async (lab) => {
         retryGraph(lab, decide => decide.requeue({ after: 1_000, reason: 'connect failed' }))
         lab.start()
-        await lab.step('start(): try 1 fails. device waits in retrying with its instance.', { focus: ['device'], note: 'retrying', lines: [6] })
+        await lab.step('start(): try 1 fails. device waits in retrying with its instance.', {
+          focus: ['device'],
+          note: 'retrying',
+          lines: [6],
+        })
         lab.advance(1_000)
-        await lab.step('1 s later: try 2 fails too.', { focus: ['device'], note: 'try 2', lines: [3, 6] })
+        await lab.step('1 s later: try 2 fails too.', {
+          focus: ['device'],
+          note: 'try 2',
+          lines: [3, 6],
+        })
         lab.advance(1_000)
-        await lab.step('2 s later: try 3 succeeds. device is running, and monitor and app start.', { focus: ['device', 'monitor', 'app'], note: 'try 3 works', lines: [3] })
+        await lab.step('2 s later: try 3 succeeds. device is running, and monitor and app start.', {
+          focus: ['device', 'monitor', 'app'],
+          note: 'try 3 works',
+          lines: [3],
+        })
       },
     },
     {
@@ -533,9 +765,17 @@ const retry: Scenario = {
       run: async (lab) => {
         retryGraph(lab, decide => decide.requeue({ after: 1_000, maxAttempts: 2, reason: 'connect failed' }))
         lab.start()
-        await lab.step('start(): try 1 fails. device waits in retrying.', { focus: ['device'], note: 'retrying', lines: [6] })
+        await lab.step('start(): try 1 fails. device waits in retrying.', {
+          focus: ['device'],
+          note: 'retrying',
+          lines: [6],
+        })
         lab.advance(1_000)
-        await lab.step('1 s later: try 2 fails. That was the last attempt, so device enters failed.', { focus: ['device'], note: 'gave up', lines: [6] })
+        await lab.step('1 s later: try 2 fails. That was the last attempt, so device enters failed.', {
+          focus: ['device'],
+          note: 'gave up',
+          lines: [6],
+        })
       },
     },
   ],
@@ -548,7 +788,10 @@ const agentKey = defineKey<object>('agent')
 
 function pluginGraph(lab: Lab) {
   const llm = provide(lab.host, 'llm', value)
-  provide(lab.host, 'app', { dependsOn: { agent: agentKey }, build: value })
+  provide(lab.host, 'app', {
+    dependsOn: { agent: agentKey },
+    build: value,
+  })
   return llm
 }
 
@@ -569,8 +812,17 @@ const plugin: Scenario = {
   question: 'A plugin adds memory and agent, and the build of agent fails. What do other units see?',
   file: 'plugin.ts',
   section: 'transactions',
-  nodes: [{ id: 'llm', x: 0, y: 1 }, { id: 'memory', x: 0, y: 0 }, { id: 'agent', x: 1, y: 0.5 }, { id: 'app', x: 2, y: 0.5 }],
-  edges: [{ from: 'agent', to: 'memory' }, { from: 'agent', to: 'llm' }, { from: 'app', to: 'agent' }],
+  nodes: [
+    { id: 'llm', x: 0, y: 1 },
+    { id: 'memory', x: 0, y: 0 },
+    { id: 'agent', x: 1, y: 0.5 },
+    { id: 'app', x: 2, y: 0.5 },
+  ],
+  edges: [
+    { from: 'agent', to: 'memory' },
+    { from: 'agent', to: 'llm' },
+    { from: 'app', to: 'agent' },
+  ],
   variants: [
     {
       id: 'provide',
@@ -590,9 +842,17 @@ const plugin: Scenario = {
             throw new Error('bad config')
           },
         })
-        await lab.step('provide(): memory builds. agent is visible too, and waits for memory.', { focus: ['memory', 'agent'], note: 'visible right away', lines: [1, 2] })
+        await lab.step('provide(): memory builds. agent is visible too, and waits for memory.', {
+          focus: ['memory', 'agent'],
+          note: 'visible right away',
+          lines: [1, 2],
+        })
         lab.open('memory')
-        await lab.step('memory is running, while agent fails to build. Half of the plugin stays live.', { focus: ['memory', 'agent'], note: 'live alone', lines: [4] })
+        await lab.step('memory is running, while agent fails to build. Half of the plugin stays live.', {
+          focus: ['memory', 'agent'],
+          note: 'live alone',
+          lines: [4],
+        })
       },
     },
     {
@@ -608,11 +868,21 @@ const plugin: Scenario = {
         await lab.step('start(): llm is running. app waits for agent.')
         const tx = transaction(lab.host)
         tx.provide(memoryKey, () => gatedMemory(lab))
-        tx.provide(agentKey, { dependsOn: { memory: memoryKey, llm }, build: value })
+        tx.provide(agentKey, {
+          dependsOn: { memory: memoryKey, llm },
+          build: value,
+        })
         lab.track('commit()', tx.commit())
-        await lab.step('commit(): memory builds before publishing. app cannot see it yet.', { focus: ['memory', 'agent'], note: 'not published', lines: [4] })
+        await lab.step('commit(): memory builds before publishing. app cannot see it yet.', {
+          focus: ['memory', 'agent'],
+          note: 'not published',
+          lines: [4],
+        })
         lab.open('memory')
-        await lab.step('agent builds too. Both are published in one step, and app starts.', { focus: ['memory', 'agent', 'app'], note: 'published together' })
+        await lab.step('agent builds too. Both are published in one step, and app starts.', {
+          focus: ['memory', 'agent', 'app'],
+          note: 'published together',
+        })
       },
     },
     {
@@ -635,9 +905,17 @@ const plugin: Scenario = {
           },
         })
         lab.track('commit()', tx.commit())
-        await lab.step('commit(): memory builds before publishing. app cannot see it yet.', { focus: ['memory', 'agent'], note: 'not published', lines: [4] })
+        await lab.step('commit(): memory builds before publishing. app cannot see it yet.', {
+          focus: ['memory', 'agent'],
+          note: 'not published',
+          lines: [4],
+        })
         lab.open('memory')
-        await lab.step('agent fails to build. commit() rejects and disposes memory. Nothing was published.', { focus: ['memory', 'agent'], note: 'rolled back', lines: [4] })
+        await lab.step('agent fails to build. commit() rejects and disposes memory. Nothing was published.', {
+          focus: ['memory', 'agent'],
+          note: 'rolled back',
+          lines: [4],
+        })
       },
     },
   ],
@@ -657,9 +935,27 @@ const containers: Scenario = {
   question: 'The host has a theme, and a plugin provides its own. Which theme does each unit get?',
   file: 'plugin.ts',
   section: 'containers',
-  nodes: [{ id: 'theme', x: 0, y: 0 }, { id: 'app', x: 1, y: 0 }, { id: 'plugin/theme', x: 0, y: 1 }, { id: 'plugin/view', x: 1, y: 1 }],
-  boxes: [{ label: 'host', nodes: ['theme', 'app'] }, { label: 'plugin', nodes: ['plugin/theme', 'plugin/view'] }],
-  edges: [{ from: 'app', to: 'theme' }, { from: 'plugin/view', to: 'theme' }, { from: 'plugin/view', to: 'plugin/theme' }],
+  nodes: [
+    { id: 'theme', x: 0, y: 0 },
+    { id: 'app', x: 1, y: 0 },
+    { id: 'plugin/theme', x: 0, y: 1 },
+    { id: 'plugin/view', x: 1, y: 1 },
+  ],
+  boxes: [
+    {
+      label: 'host',
+      nodes: ['theme', 'app'],
+    },
+    {
+      label: 'plugin',
+      nodes: ['plugin/theme', 'plugin/view'],
+    },
+  ],
+  edges: [
+    { from: 'app', to: 'theme' },
+    { from: 'plugin/view', to: 'theme' },
+    { from: 'plugin/view', to: 'plugin/theme' },
+  ],
   variants: [
     {
       id: 'shadow',
@@ -671,19 +967,40 @@ const containers: Scenario = {
       run: async (lab) => {
         const child = lab.plugin('plugin')
         const theme = provide(lab.host, 'theme', value)
-        provide(lab.host, 'app', { dependsOn: { theme }, build: value })
-        provide(child, 'view', { dependsOn: { theme: 'theme' }, build: value })
+        provide(lab.host, 'app', {
+          dependsOn: { theme },
+          build: value,
+        })
+        provide(child, 'view', {
+          dependsOn: { theme: 'theme' },
+          build: value,
+        })
         lab.start()
-        await lab.step('start(): view uses the theme from the host.', { focus: ['plugin/view'], note: 'uses host theme', lines: [1, 2] })
+        await lab.step('start(): view uses the theme from the host.', {
+          focus: ['plugin/view'],
+          note: 'uses host theme',
+          lines: [1, 2],
+        })
         const own = provide(child, 'theme', async () => {
           await lab.gate('plugin-theme')
           return {}
         })
-        await lab.step('The plugin provides its own theme. While it builds, view keeps the host theme.', { focus: ['plugin/theme', 'plugin/view'], note: 'builds', lines: [4] })
+        await lab.step('The plugin provides its own theme. While it builds, view keeps the host theme.', {
+          focus: ['plugin/theme', 'plugin/view'],
+          note: 'builds',
+          lines: [4],
+        })
         lab.open('plugin-theme')
-        await lab.step('The plugin theme is running, so view switches to it. app stays on the host theme.', { focus: ['plugin/view', 'app'], note: 'switched' })
+        await lab.step('The plugin theme is running, so view switches to it. app stays on the host theme.', {
+          focus: ['plugin/view', 'app'],
+          note: 'switched',
+        })
         lab.track('withdraw()', own.withdraw())
-        await lab.step('The plugin theme is withdrawn. view switches back to the host theme without stopping.', { focus: ['plugin/view'], note: 'back to host', lines: [5] })
+        await lab.step('The plugin theme is withdrawn. view switches back to the host theme without stopping.', {
+          focus: ['plugin/view'],
+          note: 'back to host',
+          lines: [5],
+        })
       },
     },
     {
@@ -693,16 +1010,35 @@ const containers: Scenario = {
       outcome: 'Only its own theme',
       summary: 'With isolate, view does not see the host theme. It waits until the plugin theme is running.',
       key: 0,
-      edges: [{ from: 'app', to: 'theme' }, { from: 'plugin/view', to: 'plugin/theme' }],
+      edges: [
+        { from: 'app', to: 'theme' },
+        { from: 'plugin/view', to: 'plugin/theme' },
+      ],
       run: async (lab) => {
-        const child = lab.plugin('plugin', { isolate: ['theme'] })
+        const child = lab.plugin('plugin', {
+          isolate: ['theme'],
+        })
         const theme = provide(lab.host, 'theme', value)
-        provide(lab.host, 'app', { dependsOn: { theme }, build: value })
-        provide(child, 'view', { dependsOn: { theme: 'theme' }, build: value })
+        provide(lab.host, 'app', {
+          dependsOn: { theme },
+          build: value,
+        })
+        provide(child, 'view', {
+          dependsOn: { theme: 'theme' },
+          build: value,
+        })
         lab.start()
-        await lab.step('start(): the plugin isolates theme. view does not see the host theme, so it waits.', { focus: ['plugin/view'], note: 'waits', lines: [1, 2] })
+        await lab.step('start(): the plugin isolates theme. view does not see the host theme, so it waits.', {
+          focus: ['plugin/view'],
+          note: 'waits',
+          lines: [1, 2],
+        })
         provide(child, 'theme', value)
-        await lab.step('The plugin provides its own theme, and view builds with it.', { focus: ['plugin/theme', 'plugin/view'], note: 'own theme', lines: [3] })
+        await lab.step('The plugin provides its own theme, and view builds with it.', {
+          focus: ['plugin/theme', 'plugin/view'],
+          note: 'own theme',
+          lines: [3],
+        })
       },
     },
     {
@@ -716,14 +1052,29 @@ const containers: Scenario = {
         const themeKey = defineKey<object>('theme', { exclusive: true })
         const child = lab.plugin('plugin')
         provide(lab.host, themeKey, value)
-        provide(lab.host, 'app', { dependsOn: { theme: themeKey }, build: value })
-        provide(child, 'view', { dependsOn: { theme: themeKey }, build: value })
+        provide(lab.host, 'app', {
+          dependsOn: { theme: themeKey },
+          build: value,
+        })
+        provide(child, 'view', {
+          dependsOn: { theme: themeKey },
+          build: value,
+        })
         lab.start()
-        await lab.step('start(): one provider of the exclusive key theme. Everything runs.', { lines: [1, 2] })
+        await lab.step('start(): one provider of the exclusive key theme. Everything runs.', {
+          lines: [1, 2],
+        })
         const second = provide(child, themeKey, value)
-        await lab.step('The plugin provides theme too. Both providers enter conflict, and app and view wait.', { focus: ['theme', 'plugin/theme'], note: 'conflict', lines: [3] })
+        await lab.step('The plugin provides theme too. Both providers enter conflict, and app and view wait.', {
+          focus: ['theme', 'plugin/theme'],
+          note: 'conflict',
+          lines: [3],
+        })
         lab.track('withdraw()', second.withdraw())
-        await lab.step('The plugin provider is withdrawn. The host theme runs again, and app and view follow.', { focus: ['theme', 'app', 'plugin/view'], note: 'runs again' })
+        await lab.step('The plugin provider is withdrawn. The host theme runs again, and app and view follow.', {
+          focus: ['theme', 'app', 'plugin/view'],
+          note: 'runs again',
+        })
       },
     },
   ],
@@ -742,28 +1093,62 @@ const cancel: Scenario = {
   ],
   file: 'main.ts',
   section: 'cancellation',
-  nodes: [{ id: 'llm', x: 0, y: 0 }, { id: 'app', x: 1, y: 0 }],
-  edges: [{ from: 'app', to: 'llm' }],
-  variants: [{
-    id: 'main',
-    primitive: 'timeout()',
-    tone: 'good',
-    outcome: 'The wait ends',
-    summary: 'start() rejects after 5 s, but app keeps waiting, and builds when llm is provided.',
-    key: 1,
-    run: async (lab) => {
-      provide(lab.host, 'app', { dependsOn: { llm: 'llm' }, build: value })
-      lab.track('start()', start(lab.host, { signal: timeout(lab.host, 5_000) }))
-      await lab.step('start(): app waits for llm, which has no provider yet.', { focus: ['app'], note: 'waits', lines: [1, 3] })
-      lab.advance(5_000)
-      await lab.step('5 s later: start() rejects with StartTimeoutError. app still waits.', { focus: ['app'], note: 'still waits', lines: [4] })
-      provide(lab.host, 'llm', value)
-      await lab.step('llm is provided later. app builds as usual.', { focus: ['llm', 'app'], note: 'builds' })
+  nodes: [
+    { id: 'llm', x: 0, y: 0 },
+    { id: 'app', x: 1, y: 0 },
+  ],
+  edges: [
+    { from: 'app', to: 'llm' },
+  ],
+  variants: [
+    {
+      id: 'main',
+      primitive: 'timeout()',
+      tone: 'good',
+      outcome: 'The wait ends',
+      summary: 'start() rejects after 5 s, but app keeps waiting, and builds when llm is provided.',
+      key: 1,
+      run: async (lab) => {
+        provide(lab.host, 'app', {
+          dependsOn: { llm: 'llm' },
+          build: value,
+        })
+        lab.track('start()', start(lab.host, {
+          signal: timeout(lab.host, 5_000),
+        }))
+        await lab.step('start(): app waits for llm, which has no provider yet.', {
+          focus: ['app'],
+          note: 'waits',
+          lines: [1, 3],
+        })
+        lab.advance(5_000)
+        await lab.step('5 s later: start() rejects with StartTimeoutError. app still waits.', {
+          focus: ['app'],
+          note: 'still waits',
+          lines: [4],
+        })
+        provide(lab.host, 'llm', value)
+        await lab.step('llm is provided later. app builds as usual.', {
+          focus: ['llm', 'app'],
+          note: 'builds',
+        })
+      },
     },
-  }],
+  ],
 }
 
-export const SCENARIOS: readonly Scenario[] = [unit, dependency, lifecycle, swap, status, late, retry, plugin, containers, cancel]
+export const SCENARIOS: readonly Scenario[] = [
+  unit,
+  dependency,
+  lifecycle,
+  swap,
+  status,
+  late,
+  retry,
+  plugin,
+  containers,
+  cancel,
+]
 
 /** Runs one variant in a new lab and returns its frames. */
 export async function runVariant(scenario: Scenario, variant: Variant, createLab: (edges: readonly LabEdge[]) => Lab) {

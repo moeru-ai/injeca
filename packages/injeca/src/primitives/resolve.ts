@@ -39,7 +39,13 @@ export function resolve<Deps extends DependencyDeclarations>(container: Containe
     const build: BuildFunction = context => waiter.resolve({ ...context.dependsOn } as ResolveDependencyDeclaration<Deps>)
 
     batch(() => {
-      unit = createUnit({ container: node, kind: 'resolver', name: 'resolve', edges, build })
+      unit = createUnit({
+        container: node,
+        kind: 'resolver',
+        name: 'resolve',
+        edges,
+        build,
+      })
       node.units.add(unit)
     })
 

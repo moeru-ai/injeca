@@ -27,7 +27,9 @@ function hookStateOf(instance: InstanceNode, hook: UnitHook): HookState {
 export function finishRun(instance: InstanceNode, hook: UnitHook, decision: Decision): void {
   const state = hookStateOf(instance, hook)
   state.previous = decision
-  state.attempt = decision.kind === 'requeue' ? state.attempt + 1 : 1
+  state.attempt = decision.kind === 'requeue'
+    ? state.attempt + 1
+    : 1
 }
 
 export function recordDecision(unit: UnitNode, instance: InstanceNode, decision: Decision, ignored: boolean): void {
@@ -53,7 +55,9 @@ export function reportLateFailure(unit: UnitNode, source: UnitHook | 'effect', e
   if (signals.some(signal => signal?.aborted && signal.reason === error))
     return
 
-  const callback = source === 'effect' ? `An effect disposer of '${unit.name}'` : `The '${source}' hook of '${unit.name}'`
+  const callback = source === 'effect'
+    ? `An effect disposer of '${unit.name}'`
+    : `The '${source}' hook of '${unit.name}'`
   unit.container.api.logger.warn(`${callback} failed after injeca stopped waiting for it: ${messageOf(error)}`)
 }
 
@@ -70,7 +74,9 @@ export function recordLateDecision(unit: UnitNode, instance: InstanceNode, decis
  */
 export function beginHookRun(instance: InstanceNode, timeout?: AbortSignal): { readonly signal: AbortSignal, readonly end: () => void } {
   const controller = new AbortController()
-  const release = forwardAbort(controller, timeout ? [instance.controller.signal, timeout] : [instance.controller.signal])
+  const release = forwardAbort(controller, timeout
+    ? [instance.controller.signal, timeout]
+    : [instance.controller.signal])
   recordSignalOrigin(controller.signal, instance)
   instance.hookRun = controller
 
@@ -95,7 +101,13 @@ export async function callHandler(
   call: <T>(fn: () => T | Promise<T>) => Promise<T> = invokeUser,
 ): Promise<Decision> {
   const state = hookStateOf(instance, hook)
-  const run: HookRun = { unit: unit.name, instanceId: instance.id, hook, attempt: state.attempt, now: () => unit.container.runtime.clock.now() }
+  const run: HookRun = {
+    unit: unit.name,
+    instanceId: instance.id,
+    hook,
+    attempt: state.attempt,
+    now: () => unit.container.runtime.clock.now(),
+  }
   const hookContext = Object.freeze({
     decide: createDecide(run),
     attempt: run.attempt,
@@ -151,18 +163,39 @@ export async function runHandlers(unit: UnitNode, instance: InstanceNode, hook: 
  */
 export function decideTimeout(unit: UnitNode, instance: InstanceNode, hook: 'start' | 'stop', timeoutMs: number): Decision {
   const state = hookStateOf(instance, hook)
-  const run: HookRun = { unit: unit.name, instanceId: instance.id, hook, attempt: state.attempt, now: () => unit.container.runtime.clock.now() }
+  const run: HookRun = {
+    unit: unit.name,
+    instanceId: instance.id,
+    hook,
+    attempt: state.attempt,
+    now: () => unit.container.runtime.clock.now(),
+  }
   const decide = createDecide(run)
   const error = new HookTimeoutError(`The '${hook}' hook of '${unit.name}' did not settle within ${timeoutMs}ms.`, hook, timeoutMs)
-  recordTimeout(unit.container, { key: unit.name, instanceId: instance.id, hook, timeoutMs, attempt: state.attempt, reason: error.message })
+  recordTimeout(unit.container, {
+    key: unit.name,
+    instanceId: instance.id,
+    hook,
+    timeoutMs,
+    attempt: state.attempt,
+    reason: error.message,
+  })
 
-  const fallback = (): Decision => hook === 'stop' ? decide.handled({ reason: error.message }) : decide.fail(error, { reason: error.message })
+  const fallback = (): Decision => hook === 'stop'
+    ? decide.handled({ reason: error.message })
+    : decide.fail(error, { reason: error.message })
   const handler = timeoutHandlerOf(unit)
   if (!handler)
     return fallback()
 
   try {
-    const value = untracked(() => handler(Object.freeze({ hook, timeoutMs, attempt: state.attempt, previous: state.previous, decide }) as TimeoutContext))
+    const value = untracked(() => handler(Object.freeze({
+      hook,
+      timeoutMs,
+      attempt: state.attempt,
+      previous: state.previous,
+      decide,
+    }) as TimeoutContext))
     return validateDecision(run, value) ?? fallback()
   }
   catch (handlerError) {

@@ -43,7 +43,14 @@ export function emitRecord(container: ContainerNode, record: ObserveRecord): voi
 
 /** Reports a callback error as an `error` record. An error from an observe callback does not go back to that callback. */
 export function reportCallbackError(container: ContainerNode, key: string, error: unknown, reason: string, source?: Observer): void {
-  const record: ErrorObserveRecord = { type: 'error', key, owner: container.owner, instanceId: undefined, reason, error }
+  const record: ErrorObserveRecord = {
+    type: 'error',
+    key,
+    owner: container.owner,
+    instanceId: undefined,
+    reason,
+    error,
+  }
   send(container, targetsOf(container, source), record)
 }
 
@@ -68,5 +75,14 @@ export function recordAbortedWait(units: readonly UnitNode[], call: WaitAbortedO
 
 /** Sends a `timeout` record. A timeout of container effects has `key: ''`, no instance, and attempt 1. */
 export function recordTimeout(container: ContainerNode, record: Omit<TimeoutObserveRecord, 'type' | 'owner'>): void {
-  emitRecord(container, { type: 'timeout', key: record.key, owner: container.owner, instanceId: record.instanceId, hook: record.hook, timeoutMs: record.timeoutMs, attempt: record.attempt, reason: record.reason })
+  emitRecord(container, {
+    type: 'timeout',
+    key: record.key,
+    owner: container.owner,
+    instanceId: record.instanceId,
+    hook: record.hook,
+    timeoutMs: record.timeoutMs,
+    attempt: record.attempt,
+    reason: record.reason,
+  })
 }

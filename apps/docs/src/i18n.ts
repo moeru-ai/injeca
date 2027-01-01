@@ -75,7 +75,9 @@ watch(locale, (value) => {
 }, { immediate: true })
 
 export function toggleLocale(): void {
-  locale.value = locale.value === 'en' ? 'zh-Hans' : 'en'
+  locale.value = locale.value === 'en'
+    ? 'zh-Hans'
+    : 'en'
 }
 
 /**
@@ -92,5 +94,7 @@ export function text(path: string, english: string | undefined): string | undefi
       return english
     node = (node as Record<string, unknown>)[part]
   }
-  return typeof node === 'string' ? node : english
+  return typeof node === 'string'
+    ? node
+    : english
 }

@@ -9,7 +9,8 @@ export default defineConfig(
     perfectionist: false,
     sonarjs: false,
     sortPackageJsonScripts: false,
-    typescript: true,
+    // Preserve syntax-only linting from beta.20. Type checking runs separately.
+    typescript: { tsconfigPath: '' },
   },
   {
     ignores: [
@@ -26,7 +27,12 @@ export default defineConfig(
       // TODO: remove this
       'depend/ban-dependencies': 'warn',
       'import/order': 'off',
-      'no-console': ['error', { allow: ['warn', 'error', 'info'] }],
+      'no-console': [
+        'error',
+        {
+          allow: ['warn', 'error', 'info'],
+        },
+      ],
       'style/padding-line-between-statements': 'error',
       'yaml/plain-scalar': 'off',
     },

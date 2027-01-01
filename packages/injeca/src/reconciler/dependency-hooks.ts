@@ -23,7 +23,11 @@ export function reconcileRunning(unit: UnitNode): void {
   }
   if (!unit.signals.present() || !unit.signals.active()) {
     cancelRequeueWait(instance)
-    enterStopping(unit, { reason: unit.signals.present() ? 'The container stopped.' : unit.replacedBy ? 'The unit was replaced.' : 'The unit was withdrawn.' })
+    enterStopping(unit, {
+      reason: unit.signals.present()
+        ? 'The container stopped.'
+        : unit.replacedBy ? 'The unit was replaced.' : 'The unit was withdrawn.',
+    })
     return
   }
   if (inConflict(unit)) {
@@ -74,8 +78,12 @@ async function runNotice(unit: UnitNode, instance: InstanceNode, snapshot: Snaps
   // The withdrawn provider waits for this holder, so its bound value is still usable during the notice.
   const view = new Map(snapshot)
   for (const [name, binding] of instance.bindings) {
-    if (!view.get(name))
-      view.set(name, { state: Object.freeze({ provider: binding.unit.name, instanceId: binding.id, status: 'unavailable' }), instance: binding })
+    if (!view.get(name)) {
+      view.set(name, {
+        state: Object.freeze({ provider: binding.unit.name, instanceId: binding.id, status: 'unavailable' }),
+        instance: binding,
+      })
+    }
   }
 
   const decisions = await runHandlers(unit, instance, 'dependency-change', instance.controller.signal, {
@@ -138,10 +146,18 @@ async function runDependencyHook(unit: UnitNode, instance: InstanceNode, hook: U
       return
     case 'stop':
       releaseExtraHolds(unit, instance)
-      enterStopping(unit, { parkEpoch: epochOf(unit, edge => snapshot.get(edge.name)?.instance), reason: decision.reason, decision: 'stop' })
+      enterStopping(unit, {
+        parkEpoch: epochOf(unit, edge => snapshot.get(edge.name)?.instance),
+        reason: decision.reason,
+        decision: 'stop',
+      })
       return
     case 'fail':
       releaseExtraHolds(unit, instance)
-      enterStopping(unit, { failure: { error: decision.error }, reason: decision.reason, decision: 'fail' })
+      enterStopping(unit, {
+        failure: { error: decision.error },
+        reason: decision.reason,
+        decision: 'fail',
+      })
   }
 }

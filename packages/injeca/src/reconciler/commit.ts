@@ -20,7 +20,9 @@ export type TransactionMembers = ReadonlyMap<string, UnitNode>
 export function orderMembers(members: TransactionMembers): UnitNode[] {
   const order: UnitNode[] = []
   const placed = new Set<UnitNode>()
-  const remaining = [...members.values()]
+  const remaining = [
+    ...members.values(),
+  ]
 
   let progress = true
   while (progress) {
@@ -41,7 +43,10 @@ export function orderMembers(members: TransactionMembers): UnitNode[] {
     }
   }
 
-  return [...order, ...remaining.filter(member => !placed.has(member))]
+  return [
+    ...order,
+    ...remaining.filter(member => !placed.has(member)),
+  ]
 }
 
 function memberEntry(member: UnitNode, built: ReadonlyMap<UnitNode, InstanceNode>): SnapshotEntry | undefined {
@@ -124,7 +129,9 @@ export async function buildMembers(transaction: TransactionNode, order: readonly
     instance.value = result.value
   }
 
-  return transaction.state === 'aborted' ? { kind: 'aborted', built } : { kind: 'built', built }
+  return transaction.state === 'aborted'
+    ? { kind: 'aborted', built }
+    : { kind: 'built', built }
 }
 
 /**
@@ -135,7 +142,9 @@ export async function rollbackMembers(members: TransactionMembers, built: Readon
   for (const member of members.values())
     member.signals.present(false)
 
-  await Promise.all([...members.values()].map((member) => {
+  await Promise.all([
+    ...members.values(),
+  ].map((member) => {
     const instance = built.get(member)
     if (instance)
       return teardown(member, instance, false)

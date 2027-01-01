@@ -6,10 +6,26 @@ import { chromaticColorFrom } from '@proj-airi/chromatic'
 // shade for each use. The neutrals are plain greys with no hue. The build turns this file into CSS custom properties.
 
 /** The hues of the states. Blue is a new instance at work, violet is degraded, red is a failure, green works. */
-const STATES = { new: 255, degraded: 300, bad: 15, good: 160 } as const
+const STATES = {
+  new: 255,
+  degraded: 300,
+  bad: 15,
+  good: 160,
+} as const
 
 /** One hue for each chapter, in order. The page skips the yellows, which read poorly on paper. */
-export const CHAPTER_HUES = [255, 210, 165, 135, 285, 330, 15, 45, 270, 195] as const
+export const CHAPTER_HUES = [
+  255,
+  210,
+  165,
+  135,
+  285,
+  330,
+  15,
+  45,
+  270,
+  195,
+] as const
 
 const hex = (hue: number, shade: Shade) => chromaticColorFrom(hue, { shade }).toHex()
 const alpha = (hue: number, shade: Shade, value: number) => chromaticColorFrom(hue, { shade }).withAlpha(value).toCSS()
@@ -24,28 +40,65 @@ const alpha = (hue: number, shade: Shade, value: number) => chromaticColorFrom(h
  * - `ink` down to `faint`: text. Each reads at 4.5 or more on every ground; palette.test.ts checks it.
  */
 export const NEUTRALS = {
-  light: { 'paper': '#f6f6f6', 'surface': '#ffffff', 'control': '#ececec', 'control-2': '#e2e2e2', 'control-3': '#d4d4d4', 'knob': '#ffffff', 'ink': '#171717', 'ink-2': '#3d3d3d', 'muted': '#5a5a5a', 'faint': '#636363' },
-  dark: { 'paper': '#0d0d0d', 'surface': '#171717', 'control': '#232323', 'control-2': '#2d2d2d', 'control-3': '#3b3b3b', 'knob': '#3b3b3b', 'ink': '#ededed', 'ink-2': '#c8c8c8', 'muted': '#9e9e9e', 'faint': '#949494' },
+  light: {
+    'paper': '#f6f6f6',
+    'surface': '#ffffff',
+    'control': '#ececec',
+    'control-2': '#e2e2e2',
+    'control-3': '#d4d4d4',
+    'knob': '#ffffff',
+    'ink': '#171717',
+    'ink-2': '#3d3d3d',
+    'muted': '#5a5a5a',
+    'faint': '#636363',
+  },
+  dark: {
+    'paper': '#0d0d0d',
+    'surface': '#171717',
+    'control': '#232323',
+    'control-2': '#2d2d2d',
+    'control-3': '#3b3b3b',
+    'knob': '#3b3b3b',
+    'ink': '#ededed',
+    'ink-2': '#c8c8c8',
+    'muted': '#9e9e9e',
+    'faint': '#949494',
+  },
 } as const
 
 /** The grounds that text sits on: the page, a surface, and a control with its hover. */
 export const GROUNDS = {
-  light: [NEUTRALS.light.paper, NEUTRALS.light.surface, NEUTRALS.light.control, NEUTRALS.light['control-2']],
-  dark: [NEUTRALS.dark.paper, NEUTRALS.dark.surface, NEUTRALS.dark.control, NEUTRALS.dark['control-2']],
+  light: [
+    NEUTRALS.light.paper,
+    NEUTRALS.light.surface,
+    NEUTRALS.light.control,
+    NEUTRALS.light['control-2'],
+  ],
+  dark: [
+    NEUTRALS.dark.paper,
+    NEUTRALS.dark.surface,
+    NEUTRALS.dark.control,
+    NEUTRALS.dark['control-2'],
+  ],
 } as const
 
 /** The relative luminance of a color, after WCAG 2. */
 function luminance(color: string): number {
   const [r, g, b] = [1, 3, 5].map((i) => {
     const c = Number.parseInt(color.slice(i, i + 2), 16) / 255
-    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+    return c <= 0.03928
+      ? c / 12.92
+      : ((c + 0.055) / 1.055) ** 2.4
   })
   return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!
 }
 
 /** The contrast ratio of two colors, after WCAG 2: from 1 to 21. Body text needs 4.5. */
 export function contrast(a: string, b: string): number {
-  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x)
+  const [hi, lo] = [
+    luminance(a),
+    luminance(b),
+  ].sort((x, y) => y - x)
   return (hi! + 0.05) / (lo! + 0.05)
 }
 
@@ -90,8 +143,14 @@ function block(selector: string, values: Record<string, string>): string {
 export function paletteCss(): string {
   const states = (theme: 'light' | 'dark') => Object.assign({}, ...Object.entries(STATES).map(([name, hue]) => accent(name, hue, theme)))
   return [
-    block(':root', { ...NEUTRALS.light, ...states('light') }),
-    block(':root[data-theme=\'dark\']', { ...NEUTRALS.dark, ...states('dark') }),
+    block(':root', {
+      ...NEUTRALS.light,
+      ...states('light'),
+    }),
+    block(':root[data-theme=\'dark\']', {
+      ...NEUTRALS.dark,
+      ...states('dark'),
+    }),
     // A chapter sets `--accent` and its family through its class, `hue-<index>`.
     ...CHAPTER_HUES.flatMap((hue, i) => [
       block(`.hue-${i}`, accent('accent', hue, 'light')),

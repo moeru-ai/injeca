@@ -11,19 +11,36 @@ const plainKey = defineKey<string>('kit.plain')
 
 /** The plugin host of probe P1: a root container with two plugin containers. */
 function host() {
-  const root = createTestContainer({ owner: { kind: 'host' } })
-  const a = createTestContainer({ parent: root, owner: { kind: 'extension', id: 'a' } })
-  const b = createTestContainer({ parent: root, owner: { kind: 'extension', id: 'b' } })
+  const root = createTestContainer({
+    owner: { kind: 'host' },
+  })
+  const a = createTestContainer({
+    parent: root,
+    owner: { kind: 'extension', id: 'a' },
+  })
+  const b = createTestContainer({
+    parent: root,
+    owner: { kind: 'extension', id: 'b' },
+  })
   return { root, a, b }
 }
 
 describe('parent-visible registrations', () => {
   it('makes a child registration visible to the parent and to the siblings (probe P1)', async () => {
     const { root, a, b } = host()
-    provide(a, kitKey, { visibility: 'parent', build: () => 'from-a' })
+    provide(a, kitKey, {
+      visibility: 'parent',
+      build: () => 'from-a',
+    })
     const values: string[] = []
-    const inRoot = provide(root, 'root:consumer', { dependsOn: { k: kitKey }, build: ({ dependsOn }) => values.push(`root:${dependsOn.k}`) })
-    provide(b, 'b:consumer', { dependsOn: { k: kitKey }, build: ({ dependsOn }) => values.push(`b:${dependsOn.k}`) })
+    const inRoot = provide(root, 'root:consumer', {
+      dependsOn: { k: kitKey },
+      build: ({ dependsOn }) => values.push(`root:${dependsOn.k}`),
+    })
+    provide(b, 'b:consumer', {
+      dependsOn: { k: kitKey },
+      build: ({ dependsOn }) => values.push(`b:${dependsOn.k}`),
+    })
     await start(root)
     await start(a)
     await start(b)
@@ -32,18 +49,37 @@ describe('parent-visible registrations', () => {
     expect(phaseOf(b, 'b:consumer')).toBe('running')
     expect(values.sort()).toEqual(['b:from-a', 'root:from-a'])
     // The registration lives in its own container.
-    expect(graph(root).explain(kitKey)).toMatchObject({ owner: { kind: 'extension', id: 'a' }, phase: 'running' })
-    expect(graph(b).explain(kitKey)).toMatchObject({ owner: { kind: 'extension', id: 'a' } })
-    expect(graph(root).units().find(unit => unit.key === 'kit.x')).toMatchObject({ owner: { kind: 'extension', id: 'a' }, visibility: 'parent' })
+    expect(graph(root).explain(kitKey)).toMatchObject({
+      owner: { kind: 'extension', id: 'a' },
+      phase: 'running',
+    })
+    expect(graph(b).explain(kitKey)).toMatchObject({
+      owner: { kind: 'extension', id: 'a' },
+    })
+    expect(graph(root).units().find(unit => unit.key === 'kit.x')).toMatchObject({
+      owner: { kind: 'extension', id: 'a' },
+      visibility: 'parent',
+    })
     expect(graph(root).dependents(kitKey).map(unit => unit.key).sort()).toEqual(['b:consumer', 'root:consumer'])
-    expect(graph(b).dependencies('b:consumer')[0]).toMatchObject({ resolution: 'resolved', provider: { owner: { kind: 'extension', id: 'a' } } })
+    expect(graph(b).dependencies('b:consumer')[0]).toMatchObject({
+      resolution: 'resolved',
+      provider: {
+        owner: { kind: 'extension', id: 'a' },
+      },
+    })
   })
 
   it('keeps a local registration invisible to the parent and to the siblings', async () => {
     const { root, a, b } = host()
     provide(a, kitKey, () => 'from-a')
-    provide(root, 'root:consumer', { dependsOn: { k: kitKey }, build: ({ dependsOn }) => dependsOn.k })
-    provide(b, 'b:consumer', { dependsOn: { k: kitKey }, build: ({ dependsOn }) => dependsOn.k })
+    provide(root, 'root:consumer', {
+      dependsOn: { k: kitKey },
+      build: ({ dependsOn }) => dependsOn.k,
+    })
+    provide(b, 'b:consumer', {
+      dependsOn: { k: kitKey },
+      build: ({ dependsOn }) => dependsOn.k,
+    })
     void start(root)
     void start(a)
     void start(b)
@@ -51,7 +87,9 @@ describe('parent-visible registrations', () => {
 
     expect(phaseOf(root, 'root:consumer')).toBe('pending')
     expect(phaseOf(b, 'b:consumer')).toBe('pending')
-    expect(graph(root).explain('root:consumer').blockers).toEqual([{ kind: 'missing-provider', dependency: 'k', key: 'kit.x' }])
+    expect(graph(root).explain('root:consumer').blockers).toEqual([
+      { kind: 'missing-provider', dependency: 'k', key: 'kit.x' },
+    ])
     expect(graph(root).units().find(unit => unit.key === 'kit.x')).toMatchObject({ visibility: 'local' })
   })
 
@@ -60,10 +98,22 @@ describe('parent-visible registrations', () => {
     const middle = createTestContainer({ parent: root })
     const leaf = createTestContainer({ parent: middle })
     const sibling = createTestContainer({ parent: middle })
-    provide(leaf, plainKey, { visibility: 'parent', build: () => 'leaf' })
-    provide(root, 'root:consumer', { dependsOn: { k: plainKey }, build: ({ dependsOn }) => dependsOn.k })
-    provide(middle, 'middle:consumer', { dependsOn: { k: plainKey }, build: ({ dependsOn }) => dependsOn.k })
-    provide(sibling, 'sibling:consumer', { dependsOn: { k: plainKey }, build: ({ dependsOn }) => dependsOn.k })
+    provide(leaf, plainKey, {
+      visibility: 'parent',
+      build: () => 'leaf',
+    })
+    provide(root, 'root:consumer', {
+      dependsOn: { k: plainKey },
+      build: ({ dependsOn }) => dependsOn.k,
+    })
+    provide(middle, 'middle:consumer', {
+      dependsOn: { k: plainKey },
+      build: ({ dependsOn }) => dependsOn.k,
+    })
+    provide(sibling, 'sibling:consumer', {
+      dependsOn: { k: plainKey },
+      build: ({ dependsOn }) => dependsOn.k,
+    })
     void start(root)
     void start(middle)
     void start(leaf)
@@ -79,21 +129,30 @@ describe('parent-visible registrations', () => {
 
   it('has no effect on a root container', async () => {
     const root = createTestContainer()
-    provide(root, plainKey, { visibility: 'parent', build: () => 'root' })
+    provide(root, plainKey, {
+      visibility: 'parent',
+      build: () => 'root',
+    })
     await start(root)
     expect(peek(root, plainKey)).toMatchObject({ kind: 'resolved', value: 'root' })
   })
 
   it('rejects a visibility option other than isolated or parent', () => {
     const { a } = host()
-    expect(() => provide(a, plainKey, { visibility: 'yes' as unknown as 'parent', build: () => 'a' })).toThrow(InvalidArgumentError)
+    expect(() => provide(a, plainKey, {
+      visibility: 'yes' as unknown as 'parent',
+      build: () => 'a',
+    })).toThrow(InvalidArgumentError)
   })
 
   it('puts the own registration of an ancestor before the parent-visible units of its children, without a gap', async () => {
     const { root, a, b } = host()
     const rootStart = deferred()
     const values: string[] = []
-    provide(a, plainKey, { visibility: 'parent', build: () => 'from-a' })
+    provide(a, plainKey, {
+      visibility: 'parent',
+      build: () => 'from-a',
+    })
     provide(b, 'b:consumer', {
       dependsOn: { k: plainKey },
       build: ({ dependsOn, on }) => {
@@ -171,8 +230,14 @@ describe('parent-visible registrations', () => {
 
   it('stops the dependents in other containers when the container of the registration is disposed, and impact previews it', async () => {
     const { root, a, b } = host()
-    provide(a, kitKey, { visibility: 'parent', build: () => 'from-a' })
-    provide(b, 'b:consumer', { dependsOn: { k: kitKey }, build: ({ dependsOn }) => dependsOn.k })
+    provide(a, kitKey, {
+      visibility: 'parent',
+      build: () => 'from-a',
+    })
+    provide(b, 'b:consumer', {
+      dependsOn: { k: kitKey },
+      build: ({ dependsOn }) => dependsOn.k,
+    })
     await start(root)
     await start(a)
     await start(b)
@@ -190,14 +255,22 @@ describe('parent-visible registrations', () => {
 
   it('moves the dependents to the new instance when a parent-visible registration is replaced', async () => {
     const { root, a, b } = host()
-    const kit = provide(a, plainKey, { visibility: 'parent', build: () => 'v1' })
+    const kit = provide(a, plainKey, {
+      visibility: 'parent',
+      build: () => 'v1',
+    })
     const values: string[] = []
-    provide(b, 'b:consumer', { dependsOn: { k: plainKey }, build: ({ dependsOn }) => values.push(dependsOn.k) })
+    provide(b, 'b:consumer', {
+      dependsOn: { k: plainKey },
+      build: ({ dependsOn }) => values.push(dependsOn.k),
+    })
     await start(root)
     await start(a)
     await start(b)
 
-    await expect(kit.replace({ build: () => 'v2' })).resolves.toBe(true)
+    await expect(kit.replace({
+      build: () => 'v2',
+    })).resolves.toBe(true)
     await drained(root)
     expect(values).toEqual(['v1', 'v2'])
     expect(graph(root).units().find(unit => unit.key === 'kit.plain')).toMatchObject({ visibility: 'parent' })
@@ -214,12 +287,19 @@ describe('parent-visible registrations', () => {
     const stopWatch = watch(b, plainKey, state => states.push(state.phase ?? 'missing'))
     const ready = waitFor(b, plainKey)
 
-    provide(a, plainKey, { visibility: 'parent', build: () => 'from-a' })
+    provide(a, plainKey, {
+      visibility: 'parent',
+      build: () => 'from-a',
+    })
     await start(a)
     await ready
     await drained(root)
 
-    expect(peek(b, plainKey)).toMatchObject({ kind: 'resolved', value: 'from-a', owner: { kind: 'extension', id: 'a' } })
+    expect(peek(b, plainKey)).toMatchObject({
+      kind: 'resolved',
+      value: 'from-a',
+      owner: { kind: 'extension', id: 'a' },
+    })
     expect(peek(root, plainKey)).toMatchObject({ kind: 'resolved', value: 'from-a' })
     expect(states.at(-1)).toBe('running')
     expect(records).toContain('a:running')
@@ -237,18 +317,34 @@ describe('parent-visible registrations', () => {
         return { consumer }
       },
     })
-    provide(b, 'b:consumer', { dependsOn: { client: 'kit.client' }, build: ({ dependsOn }) => dependsOn.client })
-    provide(root, 'root:consumer', { dependsOn: { client: 'kit.client' }, build: ({ dependsOn }) => dependsOn.client })
+    provide(b, 'b:consumer', {
+      dependsOn: { client: 'kit.client' },
+      build: ({ dependsOn }) => dependsOn.client,
+    })
+    provide(root, 'root:consumer', {
+      dependsOn: { client: 'kit.client' },
+      build: ({ dependsOn }) => dependsOn.client,
+    })
     await start(root)
     await start(a)
     await start(b)
 
-    expect(builds).toEqual(expect.arrayContaining([{ kind: 'host' }, { kind: 'extension', id: 'b' }]))
+    expect(builds).toEqual(expect.arrayContaining([
+      { kind: 'host' },
+      { kind: 'extension', id: 'b' },
+    ]))
     expect(builds).toHaveLength(2)
     // The consumer instance lives in the consumer container, so it disposes with it. The registration stays in `a`.
-    expect(graph(b).units().find(unit => unit.key === 'kit.client')).toMatchObject({ owner: { kind: 'extension', id: 'b' }, consumer: { kind: 'extension', id: 'b' } })
+    expect(graph(b).units().find(unit => unit.key === 'kit.client')).toMatchObject({
+      owner: { kind: 'extension', id: 'b' },
+      consumer: { kind: 'extension', id: 'b' },
+    })
     await dispose(b)
-    expect(graph(a).units().find(unit => unit.key === 'kit.client')).toMatchObject({ owner: { kind: 'extension', id: 'a' }, instances: 'per-container', visibility: 'parent' })
+    expect(graph(a).units().find(unit => unit.key === 'kit.client')).toMatchObject({
+      owner: { kind: 'extension', id: 'a' },
+      instances: 'per-container',
+      visibility: 'parent',
+    })
     expect(phaseOf(root, 'root:consumer')).toBe('running')
   })
 
@@ -267,25 +363,49 @@ describe('parent-visible registrations', () => {
     await start(b)
 
     // The instance lives in `a`, but `build` runs for the registration in `b`, so `runtime` is the one of `b`.
-    await expect(resolve(a, { kit: 'kit' }, { signal: timeout(a, 500) })).resolves.toEqual({ kit: { runtime: 'runtime of b', consumer: { kind: 'extension', id: 'a' } } })
-    expect(graph(a).dependencies('kit')[0]).toMatchObject({ resolution: 'resolved', provider: { owner: { kind: 'extension', id: 'b' } } })
+    await expect(resolve(a, { kit: 'kit' }, {
+      signal: timeout(a, 500),
+    })).resolves.toEqual({
+      kit: {
+        runtime: 'runtime of b',
+        consumer: { kind: 'extension', id: 'a' },
+      },
+    })
+    expect(graph(a).dependencies('kit')[0]).toMatchObject({
+      resolution: 'resolved',
+      provider: {
+        owner: { kind: 'extension', id: 'b' },
+      },
+    })
   })
 })
 
 describe('parent-visible exclusive keys', () => {
   it('puts the parent-visible registrations of one exclusive key in two siblings in conflict, in either order (probe P1)', async () => {
-    for (const order of [['a', 'b'], ['b', 'a']] as const) {
+    for (const order of [
+      ['a', 'b'],
+      ['b', 'a'],
+    ] as const) {
       const { root, a, b } = host()
       const containers = { a, b }
       await start(root)
       await start(a)
       await start(b)
-      const registrations = order.map(id => provide(containers[id], kitKey, { visibility: 'parent', build: () => id }))
+      const registrations = order.map(id => provide(containers[id], kitKey, {
+        visibility: 'parent',
+        build: () => id,
+      }))
       await drained(root)
 
       expect(phaseOf(a, kitKey)).toBe('conflict')
       expect(phaseOf(b, kitKey)).toBe('conflict')
-      expect(peek(root, kitKey)).toMatchObject({ kind: 'conflict', owners: [{ kind: 'extension', id: 'a' }, { kind: 'extension', id: 'b' }] })
+      expect(peek(root, kitKey)).toMatchObject({
+        kind: 'conflict',
+        owners: [
+          { kind: 'extension', id: 'a' },
+          { kind: 'extension', id: 'b' },
+        ],
+      })
 
       // When one declaration leaves, the other converges.
       await registrations[0]!.withdraw()
@@ -297,19 +417,32 @@ describe('parent-visible exclusive keys', () => {
   it('puts a parent registration and a parent-visible child registration of one exclusive key in conflict', async () => {
     const { root, a } = host()
     provide(root, kitKey, () => 'root')
-    provide(a, kitKey, { visibility: 'parent', build: () => 'a' })
+    provide(a, kitKey, {
+      visibility: 'parent',
+      build: () => 'a',
+    })
     void start(root)
     void start(a)
     await drained(root)
 
     expect(phaseOf(root, kitKey)).toBe('conflict')
     expect(phaseOf(a, kitKey)).toBe('conflict')
-    expect(graph(root).explain(kitKey).blockers).toContainEqual({ kind: 'conflict', key: 'kit.x', owners: [{ kind: 'host' }, { kind: 'extension', id: 'a' }] })
+    expect(graph(root).explain(kitKey).blockers).toContainEqual({
+      kind: 'conflict',
+      key: 'kit.x',
+      owners: [
+        { kind: 'host' },
+        { kind: 'extension', id: 'a' },
+      ],
+    })
   })
 
   it('puts a parent-visible registration and a local registration of a sibling in conflict', async () => {
     const { root, a, b } = host()
-    provide(a, kitKey, { visibility: 'parent', build: () => 'a' })
+    provide(a, kitKey, {
+      visibility: 'parent',
+      build: () => 'a',
+    })
     provide(b, kitKey, () => 'b')
     void start(root)
     void start(a)
@@ -325,17 +458,29 @@ describe('parent-visible exclusive keys', () => {
     await start(root)
     await start(a)
     await start(b)
-    provide(b, kitKey, { visibility: 'parent', build: () => 'b' })
-    provide(root, 'root:consumer', { dependsOn: { k: kitKey }, build: ({ dependsOn }) => dependsOn.k })
+    provide(b, kitKey, {
+      visibility: 'parent',
+      build: () => 'b',
+    })
+    provide(root, 'root:consumer', {
+      dependsOn: { k: kitKey },
+      build: ({ dependsOn }) => dependsOn.k,
+    })
     await drained(root)
     expect(phaseOf(root, 'root:consumer')).toBe('running')
 
     const tx = transaction(a)
-    tx.provide(kitKey, { visibility: 'parent', build: () => 'a' })
+    tx.provide(kitKey, {
+      visibility: 'parent',
+      build: () => 'a',
+    })
     await drained(root)
     // The reservation counts in the parent area at once, so the registration of `b` goes to conflict.
     expect(phaseOf(b, kitKey)).toBe('conflict')
-    expect(graph(root).units().find(unit => unit.key === 'kit.x' && unit.phase === 'declared')).toMatchObject({ owner: { kind: 'extension', id: 'a' }, visibility: 'parent' })
+    expect(graph(root).units().find(unit => unit.key === 'kit.x' && unit.phase === 'declared')).toMatchObject({
+      owner: { kind: 'extension', id: 'a' },
+      visibility: 'parent',
+    })
 
     await tx.abort()
     await drained(root)
@@ -357,7 +502,10 @@ describe('parent-visible exclusive keys', () => {
     // The declaration of `a` and the registration of `b` are in different areas.
     expect(phaseOf(b, kitKey)).toBe('running')
 
-    const provided = tx.provide(kitKey, { visibility: 'parent', build: () => 'a' })
+    const provided = tx.provide(kitKey, {
+      visibility: 'parent',
+      build: () => 'a',
+    })
     await drained(root)
     // The provide counts in the area of `root`, and `b` is in that area.
     expect(phaseOf(b, kitKey)).toBe('conflict')
@@ -373,11 +521,17 @@ describe('parent-visible exclusive keys', () => {
     await start(root)
     await start(a)
     await start(b)
-    provide(b, 'b:consumer', { dependsOn: { k: kitKey }, build: ({ dependsOn }) => dependsOn.k })
+    provide(b, 'b:consumer', {
+      dependsOn: { k: kitKey },
+      build: ({ dependsOn }) => dependsOn.k,
+    })
 
     const tx = transaction(a)
     tx.declare(kitKey)
-    tx.provide(kitKey, { visibility: 'parent', build: () => 'a' })
+    tx.provide(kitKey, {
+      visibility: 'parent',
+      build: () => 'a',
+    })
     await drained(root)
     expect(phaseOf(b, 'b:consumer')).toBe('pending')
 
@@ -392,9 +546,18 @@ describe('parent visibility and key isolation', () => {
   it('hides the parent-visible units of the siblings from a container that isolates the key', async () => {
     const root = createTestContainer()
     const a = createTestContainer({ parent: root })
-    const isolated = createTestContainer({ parent: root, isolate: [plainKey] })
-    provide(a, plainKey, { visibility: 'parent', build: () => 'a' })
-    provide(isolated, 'isolated:consumer', { dependsOn: { k: plainKey }, build: ({ dependsOn }) => dependsOn.k })
+    const isolated = createTestContainer({
+      parent: root,
+      isolate: [plainKey],
+    })
+    provide(a, plainKey, {
+      visibility: 'parent',
+      build: () => 'a',
+    })
+    provide(isolated, 'isolated:consumer', {
+      dependsOn: { k: plainKey },
+      build: ({ dependsOn }) => dependsOn.k,
+    })
     void start(root)
     void start(a)
     void start(isolated)
@@ -406,11 +569,20 @@ describe('parent visibility and key isolation', () => {
 
   it('accepts the parent-visible units of its own children in a container that isolates the key, and keeps them out of the ancestor area', async () => {
     const root = createTestContainer()
-    const isolated = createTestContainer({ parent: root, isolate: [kitKey] })
+    const isolated = createTestContainer({
+      parent: root,
+      isolate: [kitKey],
+    })
     const child = createTestContainer({ parent: isolated })
     provide(root, kitKey, () => 'root')
-    provide(child, kitKey, { visibility: 'parent', build: () => 'child' })
-    provide(isolated, 'isolated:consumer', { dependsOn: { k: kitKey }, build: ({ dependsOn }) => dependsOn.k })
+    provide(child, kitKey, {
+      visibility: 'parent',
+      build: () => 'child',
+    })
+    provide(isolated, 'isolated:consumer', {
+      dependsOn: { k: kitKey },
+      build: ({ dependsOn }) => dependsOn.k,
+    })
     void start(root)
     void start(isolated)
     void start(child)

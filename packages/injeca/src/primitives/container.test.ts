@@ -51,7 +51,10 @@ describe('start and stop', () => {
     const callback = vi.fn()
 
     const config = provide(app, 'config', build)
-    invoke(app, { dependsOn: { config }, callback })
+    invoke(app, {
+      dependsOn: { config },
+      callback,
+    })
     await drained(app)
     expect(build).not.toHaveBeenCalled()
     expect(callback).not.toHaveBeenCalled()
@@ -158,7 +161,10 @@ describe('start and stop', () => {
       dependsOn: { tts: ttsKey },
       build: ({ dependsOn }) => dependsOn.tts.speak(),
     })
-    invoke(app, { dependsOn: { speech }, callback })
+    invoke(app, {
+      dependsOn: { speech },
+      callback,
+    })
 
     let started = false
     const starting = start(app).then(() => {
@@ -169,7 +175,9 @@ describe('start and stop', () => {
     expect(callback).not.toHaveBeenCalled()
     expect(started).toBe(false)
 
-    provide(app, ttsKey, () => ({ speak: () => 'hello' }))
+    provide(app, ttsKey, () => ({
+      speak: () => 'hello',
+    }))
     await starting
     expect(phaseOf(app, speech)).toBe('running')
     expect(callback).toHaveBeenCalledWith({ speech: 'hello' }, expect.anything())
@@ -259,7 +267,9 @@ describe('registrations', () => {
   })
 
   it('records registration-replaced for a second provide of the same name before start(), and runs no hook', async () => {
-    const app = createTestContainer({ owner: { kind: 'host' } })
+    const app = createTestContainer({
+      owner: { kind: 'host' },
+    })
     const firstStart = vi.fn()
     provide(app, 'config', ({ on }) => {
       on('start', firstStart)
@@ -270,13 +280,15 @@ describe('registrations', () => {
     provide(app, 'config', () => 'second')
     await drained(app)
 
-    expect(records.filter(entry => entry.type === 'registration-replaced')).toEqual([{
-      type: 'registration-replaced',
-      key: 'config',
-      owner: { kind: 'host' },
-      instanceId: undefined,
-      reason: 'A second provide of \'config\' replaced the registration before start().',
-    }])
+    expect(records.filter(entry => entry.type === 'registration-replaced')).toEqual([
+      {
+        type: 'registration-replaced',
+        key: 'config',
+        owner: { kind: 'host' },
+        instanceId: undefined,
+        reason: 'A second provide of \'config\' replaced the registration before start().',
+      },
+    ])
     expect(firstStart).not.toHaveBeenCalled()
   })
 
@@ -358,7 +370,9 @@ describe('registrations', () => {
 
     const db = provide(app, 'airi.db', ({ on }) => {
       on('stop', dbStop)
-      return { query: () => 'row' }
+      return {
+        query: () => 'row',
+      }
     })
     provide(app, 'airi.api', {
       dependsOn: { db },
@@ -435,7 +449,9 @@ describe('optional dependencies', () => {
     const seen: unknown[] = []
 
     provide(app, 'a', {
-      dependsOn: { tts: optional(ttsKey) },
+      dependsOn: {
+        tts: optional(ttsKey),
+      },
       build: ({ dependsOn }) => {
         seen.push(dependsOn.tts)
         return 'a'
@@ -447,14 +463,20 @@ describe('optional dependencies', () => {
     provide(app, ttsKey, () => 'voice')
     await drained(app)
     // The optional dependency appears. Without a handler, 'a' rebuilds.
-    expect(seen).toEqual([undefined, { value: 'voice', status: 'ready' }])
+    expect(seen).toEqual([
+      undefined,
+      { value: 'voice', status: 'ready' },
+    ])
   })
 
   it('accepts a name for an optional dependency', async () => {
     const app = createTestContainer()
     provide(app, 'config', () => 'config')
 
-    await expect(resolve(app, { config: optional('config'), missing: optional('missing') })).resolves.toEqual({
+    await expect(resolve(app, {
+      config: optional('config'),
+      missing: optional('missing'),
+    })).resolves.toEqual({
       config: { value: 'config', status: 'ready' },
       missing: undefined,
     })
@@ -474,18 +496,27 @@ describe('resolve', () => {
       throw new Error('broken')
     })
 
-    const resolved = resolve(app, { slow: optional('slow'), broken: optional('broken') })
+    const resolved = resolve(app, {
+      slow: optional('slow'),
+      broken: optional('broken'),
+    })
     await drained(app)
     slowStartGate.resolve()
 
-    await expect(resolved).resolves.toEqual({ slow: { value: 'slow', status: 'ready' }, broken: undefined })
+    await expect(resolved).resolves.toEqual({
+      slow: { value: 'slow', status: 'ready' },
+      broken: undefined,
+    })
   })
 
   it('resolves dependencies without start(), and builds each unit once', async () => {
     const app = createTestContainer()
     const database = provide(app, 'database', () => ({ url: 'memory://' }))
     const modelBuild = vi.fn(({ dependsOn }: BuildContext<{ database: { url: string } }>) => ({ dbUrl: dependsOn.database.url, name: 'User' }))
-    const model = provide(app, 'model', { dependsOn: { database }, build: modelBuild })
+    const model = provide(app, 'model', {
+      dependsOn: { database },
+      build: modelBuild,
+    })
     const controller = provide(app, 'controller', {
       dependsOn: { model },
       build: ({ dependsOn }) => `handling ${dependsOn.model.name} from ${dependsOn.model.dbUrl}`,
@@ -503,7 +534,10 @@ describe('resolve', () => {
     const database = provide(app, 'database', () => {
       throw error
     })
-    const model = provide(app, 'model', { dependsOn: { database }, build: () => 'model' })
+    const model = provide(app, 'model', {
+      dependsOn: { database },
+      build: () => 'model',
+    })
 
     await expect(resolve(app, { model })).rejects.toBe(error)
   })
@@ -593,7 +627,14 @@ describe('build context and hooks', () => {
     await start(app)
     await registration.withdraw()
 
-    expect(order).toEqual(['start 1', 'start 2', 'stop 2', 'stop 1', 'effect 2', 'effect 1'])
+    expect(order).toEqual([
+      'start 1',
+      'start 2',
+      'stop 2',
+      'stop 1',
+      'effect 2',
+      'effect 1',
+    ])
   })
 
   // Design test 11.
@@ -618,7 +659,9 @@ describe('build context and hooks', () => {
   // Design test 11.
   it('reaches running when a start hook returns a server object', async () => {
     const app = createTestContainer()
-    const server = { close: () => {} }
+    const server = {
+      close: () => {},
+    }
     const listen = () => server
 
     provide(app, 'http.server', ({ on }) => {
@@ -682,7 +725,9 @@ describe('build context and hooks', () => {
     provide(app, 'voice.speech', {
       dependsOn: { llm },
       build: ({ on }) => {
-        on('start', ({ decide }) => stopOnStart ? decide.stop({ reason: 'disabled' }) : undefined)
+        on('start', ({ decide }) => stopOnStart
+          ? decide.stop({ reason: 'disabled' })
+          : undefined)
         on('stop', stopHook)
         return build()
       },
@@ -715,18 +760,26 @@ describe('build context and hooks', () => {
       const error = new Error('broken')
       const ttsKey = defineKey<string>('airi.tts')
 
-      provide(app, 'voice.speech', { dependsOn: { tts: ttsKey }, build: ({ dependsOn }) => dependsOn.tts })
+      provide(app, 'voice.speech', {
+        dependsOn: { tts: ttsKey },
+        build: ({ dependsOn }) => dependsOn.tts,
+      })
       const broken = provide(app, 'broken', () => {
         throw error
       })
-      provide(app, 'needs-broken', { dependsOn: { broken }, build: () => 'never' })
+      provide(app, 'needs-broken', {
+        dependsOn: { broken },
+        build: () => 'never',
+      })
       // Without work in progress, a failure rejects start() at once. A start hook that never settles keeps it waiting until the timeout.
       provide(app, 'hanging', ({ on }) => {
         on('start', () => new Promise<void>(() => {}))
         return 'hanging'
       })
 
-      const result = start(app, { signal: timeout(app, 1_000) }).catch((reason: unknown) => reason)
+      const result = start(app, {
+        signal: timeout(app, 1_000),
+      }).catch((reason: unknown) => reason)
       await vi.advanceTimersByTimeAsync(999)
       await vi.advanceTimersByTimeAsync(1)
 
@@ -735,9 +788,32 @@ describe('build context and hooks', () => {
       expect(failure).toMatchObject({ code: 'start-timeout' })
       const explanations = (failure as StartTimeoutError).explanations
       expect(explanations).toEqual([
-        expect.objectContaining({ name: 'voice.speech', phase: 'pending', blockers: [{ kind: 'missing-provider', dependency: 'tts', key: 'airi.tts' }] }),
-        expect.objectContaining({ name: 'broken', phase: 'failed', blockers: [{ kind: 'failed', error }] }),
-        expect.objectContaining({ name: 'needs-broken', phase: 'pending', blockers: [{ kind: 'failed-dependency', dependency: 'broken', key: 'broken', error }] }),
+        expect.objectContaining({
+          name: 'voice.speech',
+          phase: 'pending',
+          blockers: [
+            { kind: 'missing-provider', dependency: 'tts', key: 'airi.tts' },
+          ],
+        }),
+        expect.objectContaining({
+          name: 'broken',
+          phase: 'failed',
+          blockers: [
+            { kind: 'failed', error },
+          ],
+        }),
+        expect.objectContaining({
+          name: 'needs-broken',
+          phase: 'pending',
+          blockers: [
+            {
+              kind: 'failed-dependency',
+              dependency: 'broken',
+              key: 'broken',
+              error,
+            },
+          ],
+        }),
         expect.objectContaining({ name: 'hanging', phase: 'starting', blockers: [] }),
       ])
       expect((failure as Error).message).toContain('no provider for \'airi.tts\'')
@@ -746,20 +822,41 @@ describe('build context and hooks', () => {
     it('explains a pending dependency', async () => {
       vi.useFakeTimers()
       const app = createTestContainer()
-      const slow = provide(app, 'slow', { dependsOn: { missing: 'missing' }, build: () => 'slow' })
-      invoke(app, { dependsOn: { slow }, callback: () => {} })
+      const slow = provide(app, 'slow', {
+        dependsOn: { missing: 'missing' },
+        build: () => 'slow',
+      })
+      invoke(app, {
+        dependsOn: { slow },
+        callback: () => {},
+      })
 
-      const result = start(app, { signal: timeout(app, 10) }).catch((reason: unknown) => reason)
+      const result = start(app, {
+        signal: timeout(app, 10),
+      }).catch((reason: unknown) => reason)
       await vi.advanceTimersByTimeAsync(10)
 
       const explanations = ((await result) as StartTimeoutError).explanations
-      expect(explanations[1]).toMatchObject({ kind: 'invocation', blockers: [{ kind: 'pending-dependency', dependency: 'slow', key: 'slow', phase: 'pending' }] })
+      expect(explanations[1]).toMatchObject({
+        kind: 'invocation',
+        blockers: [
+          {
+            kind: 'pending-dependency',
+            dependency: 'slow',
+            key: 'slow',
+            phase: 'pending',
+          },
+        ],
+      })
     })
 
     it('keeps waiting without a signal when a provider is missing', async () => {
       vi.useFakeTimers()
       const app = createTestContainer()
-      provide(app, 'voice.speech', { dependsOn: { tts: 'airi.tts' }, build: () => 'speech' })
+      provide(app, 'voice.speech', {
+        dependsOn: { tts: 'airi.tts' },
+        build: () => 'speech',
+      })
 
       let outcome = 'waiting'
       void start(app).then(() => {
@@ -810,13 +907,25 @@ describe('build context and hooks', () => {
 describe('child containers', () => {
   it('resolves keys from ancestors and not from siblings', async () => {
     const root = createTestContainer()
-    const left = createTestContainer({ parent: root, owner: { kind: 'extension', id: 'left' } })
-    const right = createTestContainer({ parent: root, owner: { kind: 'extension', id: 'right' } })
+    const left = createTestContainer({
+      parent: root,
+      owner: { kind: 'extension', id: 'left' },
+    })
+    const right = createTestContainer({
+      parent: root,
+      owner: { kind: 'extension', id: 'right' },
+    })
 
     const llm = provide(root, 'airi.llm', () => 'llm')
     const local = provide(left, 'local', () => 'local')
-    provide(right, 'from-ancestor', { dependsOn: { llm }, build: ({ dependsOn }) => dependsOn.llm })
-    provide(right, 'from-sibling', { dependsOn: { local }, build: ({ dependsOn }) => dependsOn.local })
+    provide(right, 'from-ancestor', {
+      dependsOn: { llm },
+      build: ({ dependsOn }) => dependsOn.llm,
+    })
+    provide(right, 'from-sibling', {
+      dependsOn: { local },
+      build: ({ dependsOn }) => dependsOn.local,
+    })
     void start(root)
     void start(left)
     void start(right)
@@ -837,7 +946,10 @@ describe('child containers', () => {
 
     const child = createTestContainer({ parent: root })
     const first = provide(child, 'first', build)
-    invoke(child, { dependsOn: { first }, callback })
+    invoke(child, {
+      dependsOn: { first },
+      callback,
+    })
     await drained(root)
     expect(build).not.toHaveBeenCalled()
     expect(callback).not.toHaveBeenCalled()
@@ -878,8 +990,13 @@ describe('child containers', () => {
 
 describe('dispose', () => {
   it('withdraws units, disposes child containers, then runs container effects in reverse order', async () => {
-    const parent = createTestContainer({ owner: { kind: 'parent' } })
-    const child = createTestContainer({ parent, owner: { kind: 'child' } })
+    const parent = createTestContainer({
+      owner: { kind: 'parent' },
+    })
+    const child = createTestContainer({
+      parent,
+      owner: { kind: 'child' },
+    })
     const order: string[] = []
 
     effect(parent, () => () => {
@@ -911,15 +1028,26 @@ describe('dispose', () => {
 
     await dispose(parent)
     // The child container disposes first, with its effects (G11). Then the parent units stop. The parent effects run last, in reverse order.
-    expect(order).toEqual(['child unit stop', 'child effect', 'parent unit stop', 'parent effect 2', 'parent effect 1'])
+    expect(order).toEqual([
+      'child unit stop',
+      'child effect',
+      'parent unit stop',
+      'parent effect 2',
+      'parent effect 1',
+    ])
     expect(() => provide(parent, 'airi.llm', () => 'llm')).toThrow(BuildAfterDisposeError)
     expect(() => createTestContainer({ parent: child })).toThrow(BuildAfterDisposeError)
   })
 
   it('disposes child containers in reverse creation order, each one with its effects, before the parent units (G11)', async () => {
-    const root = createTestContainer({ owner: { kind: 'host' } })
+    const root = createTestContainer({
+      owner: { kind: 'host' },
+    })
     await start(root)
-    const session = createTestContainer({ parent: root, owner: { kind: 'session' } })
+    const session = createTestContainer({
+      parent: root,
+      owner: { kind: 'session' },
+    })
     const order: string[] = []
     effect(session, () => () => {
       order.push('session effect')
@@ -933,7 +1061,10 @@ describe('dispose', () => {
     })
     await start(session)
     for (const id of ['first', 'second']) {
-      const module = createTestContainer({ parent: session, owner: { kind: 'module', id } })
+      const module = createTestContainer({
+        parent: session,
+        owner: { kind: 'module', id },
+      })
       effect(module, () => () => {
         order.push(`${id} module effect`)
       })
@@ -1037,7 +1168,9 @@ describe('dispose', () => {
     await expect(first).resolves.toBeUndefined()
     await expect(inner).resolves.toBeUndefined()
     expect(remaining).toHaveBeenCalledTimes(1)
-    expect(warnings).toEqual([expect.stringContaining('called dispose()')])
+    expect(warnings).toEqual([
+      expect.stringContaining('called dispose()'),
+    ])
     expect(records).toContainEqual(expect.objectContaining({ type: 'reentrant-call', call: 'dispose', key: '' }))
   })
 
@@ -1102,12 +1235,19 @@ describe('dispose with a signal', () => {
     await start(app)
     const { records } = collectRecords(app)
 
-    const aborted = dispose(app, { signal: timeout(app, 50) }).catch((error: unknown) => error)
+    const aborted = dispose(app, {
+      signal: timeout(app, 50),
+    }).catch((error: unknown) => error)
     await drained(app)
     advance(50)
     expect(await aborted).toMatchObject({ name: 'TimeoutError' })
     await drained(app)
-    expect(records).toContainEqual(expect.objectContaining({ type: 'wait-aborted', call: 'dispose', key: 'airi.window', phase: 'stopping' }))
+    expect(records).toContainEqual(expect.objectContaining({
+      type: 'wait-aborted',
+      call: 'dispose',
+      key: 'airi.window',
+      phase: 'stopping',
+    }))
 
     // The container stays in `disposing`. New work fails, and a later dispose() waits for the same disposal.
     expect(() => provide(app, 'airi.other', () => 'other')).toThrow(BuildAfterDisposeError)
@@ -1125,7 +1265,9 @@ describe('dispose with a signal', () => {
     })
     await start(app)
 
-    await expect(dispose(app, { signal: AbortSignal.abort('closed') })).rejects.toBe('closed')
+    await expect(dispose(app, {
+      signal: AbortSignal.abort('closed'),
+    })).rejects.toBe('closed')
     await dispose(app)
     expect(stopHook).toHaveBeenCalledTimes(1)
   })

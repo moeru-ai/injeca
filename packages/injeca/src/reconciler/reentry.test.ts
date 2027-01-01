@@ -28,7 +28,9 @@ describe('a cleanup that awaits the disposal of its own container with its signa
     await expect(inner).resolves.toBeUndefined()
     expect(cleanupDone).toBe(true)
     expect(pending()).toBe(0)
-    expect(warnings).toEqual([expect.stringContaining('The cleanup of \'airi.window\'')])
+    expect(warnings).toEqual([
+      expect.stringContaining('The cleanup of \'airi.window\''),
+    ])
     expect(records).toContainEqual(expect.objectContaining({ type: 'reentrant-call', call: 'dispose', key: 'airi.window' }))
   })
 
@@ -63,7 +65,9 @@ describe('a cleanup that awaits the disposal of its own container with its signa
     await start(child)
 
     await expect(dispose(parent)).resolves.toBeUndefined()
-    expect(warnings).toEqual([expect.stringContaining('called dispose()')])
+    expect(warnings).toEqual([
+      expect.stringContaining('called dispose()'),
+    ])
   })
 
   it('keeps the origin through withTimeout', async () => {
@@ -73,7 +77,9 @@ describe('a cleanup that awaits the disposal of its own container with its signa
     provide(app, 'airi.window', ({ on }) => {
       on('stop', async ({ signal }) => {
         await Promise.resolve()
-        await dispose(app, { signal: withTimeout(signal, 1_000, app) })
+        await dispose(app, {
+          signal: withTimeout(signal, 1_000, app),
+        })
       })
       return 'window'
     })
@@ -100,7 +106,9 @@ describe('a cleanup that awaits the disposal of its own container with its signa
 
     const stopped = stop(app)
     await drained(app)
-    expect(warnings).toEqual([expect.stringContaining('called stop()')])
+    expect(warnings).toEqual([
+      expect.stringContaining('called stop()'),
+    ])
     expect(records).toContainEqual(expect.objectContaining({ type: 'reentrant-call', call: 'stop', key: 'airi.window' }))
     expect(phaseOf(app, 'airi.window')).toBe('stopping')
     gate.resolve()
@@ -164,7 +172,9 @@ describe('a re-entrant call during a rebuild', () => {
     await drained(app)
     expect(builds).toBe(2)
     expect(cleanupDone).toBe(true)
-    expect(warnings).toEqual([expect.stringContaining('The cleanup of \'airi.window\' in {} called dispose()')])
+    expect(warnings).toEqual([
+      expect.stringContaining('The cleanup of \'airi.window\' in {} called dispose()'),
+    ])
     expect(records).toContainEqual(expect.objectContaining({ type: 'reentrant-call', call: 'dispose', key: 'airi.window' }))
     await expect(dispose(app)).resolves.toBeUndefined()
   })
@@ -217,8 +227,16 @@ describe('a cleanup outside the subtree that holds a unit of it', () => {
   function setup() {
     const manual = manualClock()
     const { logger, warnings } = warningLogger()
-    const app = createTestContainer({ clock: manual.clock, logger, timeouts: { stop: 1_000 } })
-    const plugin = createTestContainer({ parent: app, owner: { plugin: 'weather' }, logger })
+    const app = createTestContainer({
+      clock: manual.clock,
+      logger,
+      timeouts: { stop: 1_000 },
+    })
+    const plugin = createTestContainer({
+      parent: app,
+      owner: { plugin: 'weather' },
+      logger,
+    })
     const { records } = collectRecords(app)
     const toolStopGate = deferred()
     provide(plugin, 'plugin.tool', {
@@ -229,7 +247,14 @@ describe('a cleanup outside the subtree that holds a unit of it', () => {
       },
     })
 
-    return { ...manual, app, plugin, records, warnings, toolStopGate }
+    return {
+      ...manual,
+      app,
+      plugin,
+      records,
+      warnings,
+      toolStopGate,
+    }
   }
 
   it('resolves at once when the holder disposes the plugin with its signal', async () => {
@@ -260,8 +285,12 @@ describe('a cleanup outside the subtree that holds a unit of it', () => {
     await expect(stopped).resolves.toBeUndefined()
     await expect(inner).resolves.toBeUndefined()
     expect(pending()).toBe(0)
-    expect(warnings).toEqual([expect.stringContaining('The cleanup of \'airi.panel\' in {} called dispose() of {"plugin":"weather"}')])
-    expect(records.filter(record => record.type === 'reentrant-call')).toEqual([expect.objectContaining({ call: 'dispose', key: 'airi.panel' })])
+    expect(warnings).toEqual([
+      expect.stringContaining('The cleanup of \'airi.panel\' in {} called dispose() of {"plugin":"weather"}'),
+    ])
+    expect(records.filter(record => record.type === 'reentrant-call')).toEqual([
+      expect.objectContaining({ call: 'dispose', key: 'airi.panel' }),
+    ])
     await expect(dispose(plugin)).resolves.toBeUndefined()
     expect(phaseOf(app, 'plugin.tool')).toBeUndefined()
   })
@@ -289,18 +318,37 @@ describe('a cleanup outside the subtree that holds a unit of it', () => {
     await drained(app)
     expect(settled).toBe(true)
     await expect(stopped).resolves.toBeUndefined()
-    expect(warnings).toEqual([expect.stringContaining('called stop() of {"plugin":"weather"}')])
-    expect(records.filter(record => record.type === 'reentrant-call')).toEqual([expect.objectContaining({ call: 'stop', key: 'airi.panel' })])
+    expect(warnings).toEqual([
+      expect.stringContaining('called stop() of {"plugin":"weather"}'),
+    ])
+    expect(records.filter(record => record.type === 'reentrant-call')).toEqual([
+      expect.objectContaining({ call: 'stop', key: 'airi.panel' }),
+    ])
   })
 
   it('resolves at once when the holder holds a consumer unit of a parent-visible per-container registration', async () => {
     const { clock, pending } = manualClock()
     const { logger, warnings } = warningLogger()
-    const app = createTestContainer({ clock, logger, timeouts: { stop: 1_000 } })
-    const plugin = createTestContainer({ parent: app, owner: { plugin: 'weather' }, logger })
-    provide(plugin, 'plugin.client', { visibility: 'parent', instances: 'per-container', build: () => 'client' })
+    const app = createTestContainer({
+      clock,
+      logger,
+      timeouts: { stop: 1_000 },
+    })
+    const plugin = createTestContainer({
+      parent: app,
+      owner: { plugin: 'weather' },
+      logger,
+    })
+    provide(plugin, 'plugin.client', {
+      visibility: 'parent',
+      instances: 'per-container',
+      build: () => 'client',
+    })
     // The panel holds a unit that holds the consumer unit. The consumer unit lives in `app`, but the disposal of the plugin withdraws it.
-    provide(app, 'airi.session', { dependsOn: { client: 'plugin.client' }, build: () => 'session' })
+    provide(app, 'airi.session', {
+      dependsOn: { client: 'plugin.client' },
+      build: () => 'session',
+    })
     provide(app, 'airi.panel', {
       dependsOn: { session: 'airi.session' },
       build: ({ on }) => {
@@ -323,7 +371,9 @@ describe('a cleanup outside the subtree that holds a unit of it', () => {
     expect(settled).toBe(true)
     await expect(stopped).resolves.toBeUndefined()
     expect(pending()).toBe(0)
-    expect(warnings).toEqual([expect.stringContaining('called dispose() of {"plugin":"weather"}')])
+    expect(warnings).toEqual([
+      expect.stringContaining('called dispose() of {"plugin":"weather"}'),
+    ])
   })
 
   it('waits for a signal of a holder that is not stopping', async () => {

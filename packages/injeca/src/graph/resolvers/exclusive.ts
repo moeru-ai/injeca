@@ -39,14 +39,21 @@ export function declarationsOf(runtime: Runtime, keyName: string): WritableSigna
 
 export function addDeclaration(unit: UnitNode): void {
   const declarations = declarationsOf(unit.container.runtime, unit.name)
-  if (!declarations().has(unit))
-    declarations(new Set([...declarations(), unit]))
+  if (!declarations().has(unit)) {
+    declarations(new Set([
+      ...declarations(),
+      unit,
+    ]))
+  }
 }
 
 export function removeDeclaration(unit: UnitNode): void {
   const declarations = declarationsOf(unit.container.runtime, unit.name)
-  if (declarations().has(unit))
-    declarations(new Set([...declarations()].filter(other => other !== unit)))
+  if (declarations().has(unit)) {
+    declarations(new Set([
+      ...declarations(),
+    ].filter(other => other !== unit)))
+  }
 }
 
 function sameList(a: readonly UnitNode[], b: readonly UnitNode[]): boolean {
@@ -70,14 +77,18 @@ export function createRivals(unit: UnitNode): () => readonly UnitNode[] {
     return () => none
 
   return computed<readonly UnitNode[]>((previous) => {
-    const rivals = [...declarationsOf(unit.container.runtime, unit.name)()]
+    const rivals = [
+      ...declarationsOf(unit.container.runtime, unit.name)(),
+    ]
       .filter(other => other.container !== unit.container
         && other.signals.present()
         && (unit.exclusive || other.exclusive)
         && sameArea(areaOf(unit), areaOf(other), unit.name))
       .sort((a, b) => a.seq - b.seq)
 
-    return previous && sameList(previous, rivals) ? previous : rivals
+    return previous && sameList(previous, rivals)
+      ? previous
+      : rivals
   })
 }
 

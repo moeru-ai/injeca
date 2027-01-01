@@ -37,7 +37,9 @@ export function createWaiter<T>(signal: AbortSignal | undefined, reasonOf: (reas
     resolve: value => finish(() => settle.resolve(value)),
     reject: error => finish(() => settle.reject(error)),
     settled: () => done,
-    defer: remove => done ? remove() : void removers.push(remove),
+    defer: remove => done
+      ? remove()
+      : void removers.push(remove),
   }
   if (signal?.aborted)
     waiter.reject(reasonOf(signal.reason))

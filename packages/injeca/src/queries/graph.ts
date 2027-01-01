@@ -31,7 +31,9 @@ function entryOf(unit: UnitNode): GraphUnit {
   const status = unit.signals.effective()
   return Object.freeze({
     key: unit.name,
-    kind: unit.kind === 'invocation' ? 'invocation' : 'unit',
+    kind: unit.kind === 'invocation'
+      ? 'invocation'
+      : 'unit',
     owner: unit.container.owner,
     phase: unit.signals.phase(),
     ...withoutUndefined({ status: status?.status, instanceId: unit.signals.instance()?.id, consumer: unit.consumer }),
@@ -67,7 +69,9 @@ function unitsOf(scope: ContainerNode): UnitNode[] {
 function declaredOf(scope: ContainerNode): { readonly container: ContainerNode, readonly entry: TransactionEntry }[] {
   return subtreeOf(scope).flatMap(container => [...container.transactions]
     .filter(transaction => transaction.state === 'open')
-    .flatMap(transaction => [...transaction.entries.values()].map(entry => ({ container, entry }))))
+    .flatMap(transaction => [
+      ...transaction.entries.values(),
+    ].map(entry => ({ container, entry }))))
 }
 
 /** Finds the unit of `name`: the provider that a consumer in `scope` sees, then the first unit of that name in the scope. */
@@ -79,13 +83,17 @@ function lookup(scope: ContainerNode, name: string): UnitNode | undefined {
 function targetsOf(unit: UnitNode): UnitNode[] {
   return unit.edges.flatMap(edge => edge.candidates.flatMap((keyName) => {
     const provider = findProvider(unit.scope, keyName, unit)
-    return provider ? [provider] : []
+    return provider
+      ? [provider]
+      : []
   }))
 }
 
 function resolutionKind(unit: UnitNode, edge: DependencyEdge): { readonly kind: GraphResolution, readonly provider?: UnitNode } {
   const resolution = resolutionOf(unit, edge)
-  return resolution.kind === 'missing' ? { kind: 'missing' } : { kind: resolution.kind, provider: resolution.provider }
+  return resolution.kind === 'missing'
+    ? { kind: 'missing' }
+    : { kind: resolution.kind, provider: resolution.provider }
 }
 
 function dependencyOf(edge: DependencyEdge, resolution: { readonly kind: GraphResolution, readonly provider?: UnitNode }): GraphDependency {
@@ -107,7 +115,12 @@ function declaredResolution(container: ContainerNode, edge: DependencyEdge): { r
     if (!selection)
       continue
     const provider = selection.provider ?? selection.registration
-    return { kind: provider.signals.serving() ? 'resolved' : 'not-running', provider }
+    return {
+      kind: provider.signals.serving()
+        ? 'resolved'
+        : 'not-running',
+      provider,
+    }
   }
 
   return { kind: 'missing' }
@@ -191,8 +204,12 @@ function proposedChange(scope: ContainerNode, change: ImpactChange): ProposedCha
   let container: unknown
   try {
     kind = change.kind
-    key = 'key' in change ? change.key : undefined
-    container = 'container' in change ? change.container : undefined
+    key = 'key' in change
+      ? change.key
+      : undefined
+    container = 'container' in change
+      ? change.container
+      : undefined
   }
   catch (error) {
     throw new InvalidArgumentError('Cannot read the impact change.', { cause: error })
@@ -202,15 +219,28 @@ function proposedChange(scope: ContainerNode, change: ImpactChange): ProposedCha
     case 'withdraw':
     case 'replace': {
       const unit = lookup(scope, readKey(key, 'impact'))
-      if (!unit)
-        return { removed: new Set(), renewed: new Set() }
+      if (!unit) {
+        return {
+          removed: new Set(),
+          renewed: new Set(),
+        }
+      }
       const registration = unit.template ?? unit
       return kind === 'withdraw'
-        ? { removed: withdrawnUnits(registration), renewed: new Set() }
-        : { removed: new Set(), renewed: withdrawnUnits(registration) }
+        ? {
+            removed: withdrawnUnits(registration),
+            renewed: new Set(),
+          }
+        : {
+            removed: new Set(),
+            renewed: withdrawnUnits(registration),
+          }
     }
     case 'dispose':
-      return { removed: disposedUnits(nodeOf(container as Container)), renewed: new Set() }
+      return {
+        removed: disposedUnits(nodeOf(container as Container)),
+        renewed: new Set(),
+      }
     default:
       throw new InvalidArgumentError(`The impact change kind must be 'withdraw', 'replace', or 'dispose'. Got ${String(kind)}.`)
   }
@@ -261,7 +291,9 @@ export function graph(container: Container): Graph {
         ? unitsOf(scope)
         : closure(keys.flatMap((key) => {
             const unit = lookup(scope, readKey(key, 'order'))
-            return unit ? [unit] : []
+            return unit
+              ? [unit]
+              : []
           }))
 
       return Object.freeze(components(units).flat().map(entryOf))
@@ -273,7 +305,11 @@ export function graph(container: Container): Graph {
 
     impact: (change: ImpactChange): ImpactResult => untracked(() => {
       const result = computeImpact(scope, proposedChange(scope, change))
-      return Object.freeze({ stopped: sorted(result.stopped), rebuilt: sorted(result.rebuilt), notified: sorted(result.notified) })
+      return Object.freeze({
+        stopped: sorted(result.stopped),
+        rebuilt: sorted(result.rebuilt),
+        notified: sorted(result.notified),
+      })
     }),
 
     explain: (key: KeyReference): UnitExplanation => untracked(() => {
@@ -283,11 +319,26 @@ export function graph(container: Container): Graph {
         return explainUnit(unit)
 
       const declared = declaredOf(scope).find(({ entry }) => entry.name === name)
-      if (declared)
-        return Object.freeze({ name, kind: 'unit', owner: declared.container.owner, phase: 'declared', blockers: Object.freeze([]) })
+      if (declared) {
+        return Object.freeze({
+          name,
+          kind: 'unit',
+          owner: declared.container.owner,
+          phase: 'declared',
+          blockers: Object.freeze([]),
+        })
+      }
 
       // No unit exists for the key. A consumer in the container waits for a provider.
-      return Object.freeze({ name, kind: 'unit', owner: scope.owner, phase: undefined, blockers: Object.freeze([Object.freeze({ kind: 'missing-provider', dependency: name, key: name })]) })
+      return Object.freeze({
+        name,
+        kind: 'unit',
+        owner: scope.owner,
+        phase: undefined,
+        blockers: Object.freeze([
+          Object.freeze({ kind: 'missing-provider', dependency: name, key: name }),
+        ]),
+      })
     }),
   })
 }

@@ -31,5 +31,7 @@ export function resolveKey(consumer: ResolutionConsumer, keyName: string, edge?:
 /** Resolves a plain or an optional edge. It has one candidate key. */
 export function resolvePlain(consumer: ResolutionConsumer, edge: DependencyEdge): Resolution {
   const [keyName] = edge.candidates
-  return keyName === undefined ? { kind: 'missing' } : resolveKey(consumer, keyName, edge)
+  return keyName === undefined
+    ? { kind: 'missing' }
+    : resolveKey(consumer, keyName, edge)
 }

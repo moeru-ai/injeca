@@ -34,7 +34,13 @@ export function createTestContainer(options: ContainerOptions = {}): Container {
 /** A logger that writes nothing and collects the messages of `warn`. */
 export function warningLogger(): { readonly logger: Logger, readonly warnings: string[] } {
   const warnings: string[] = []
-  return { logger: { ...createNoopLogger(), warn: message => warnings.push(message) }, warnings }
+  return {
+    logger: {
+      ...createNoopLogger(),
+      warn: message => warnings.push(message),
+    },
+    warnings,
+  }
 }
 
 /** Reads the current state of a key. `watch` sends it at once. */
@@ -65,7 +71,9 @@ export function collectRecords(container: Container): { readonly records: Observ
 
 /** Provides `name` with a build that keeps its `setStatus`, so that a test can change the status later. `stop` becomes a stop hook. */
 export function provideWithStatus(app: Container, name: string, stop?: () => void) {
-  const handle: { setStatus: BuildContext['setStatus'] } = { setStatus: () => {} }
+  const handle: { setStatus: BuildContext['setStatus'] } = {
+    setStatus: () => {},
+  }
   const registration = provide(app, name, ({ setStatus, on }) => {
     handle.setStatus = setStatus
     if (stop)
@@ -98,5 +106,9 @@ export function trackedController(): { readonly controller: AbortController, rea
   }) as AbortSignal['removeEventListener']
   add('abort', () => active.clear(), { once: true })
 
-  return { controller, signal, listeners: () => active.size }
+  return {
+    controller,
+    signal,
+    listeners: () => active.size,
+  }
 }

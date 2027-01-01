@@ -7,7 +7,9 @@ import { assertActive, nodeOf } from '../graph/nodes'
 export function readEventId(eventKey: unknown): string {
   let id: unknown
   try {
-    id = typeof eventKey === 'object' && eventKey !== null ? (eventKey as EventKey).id : undefined
+    id = typeof eventKey === 'object' && eventKey !== null
+      ? (eventKey as EventKey).id
+      : undefined
   }
   catch (error) {
     throw new InvalidArgumentError('Cannot read the id of the event key.', { cause: error })
@@ -45,7 +47,11 @@ export function listen<H extends (...args: never[]) => unknown>(container: Conta
   if (typeof handler !== 'function')
     throw new InvalidArgumentError(`The listener for '${id}' is not a function.`)
 
-  const record = Object.freeze({ seq: node.runtime.nextSeq(), handler, metadata: readListenerMetadata(metadata) })
+  const record = Object.freeze({
+    seq: node.runtime.nextSeq(),
+    handler,
+    metadata: readListenerMetadata(metadata),
+  })
   const records = node.listeners.get(id) ?? []
   node.listeners.set(id, [...records, record])
 

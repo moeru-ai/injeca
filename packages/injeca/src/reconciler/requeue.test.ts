@@ -9,13 +9,19 @@ import { drained, manualClock, provideWithStatus, stateOf } from '../testing/hel
 describe('dependency hook requeue', () => {
   function setup(handler: HookHandler<'dependency-status-change', { llm: string, tts: OptionalValue<string> | undefined }>) {
     const manual = manualClock()
-    const app = createContainer({ logger: createNoopLogger(), clock: manual.clock })
+    const app = createContainer({
+      logger: createNoopLogger(),
+      clock: manual.clock,
+    })
     const llm = provideWithStatus(app, 'airi.llm')
     const tts = provideWithStatus(app, 'airi.tts')
     const stopHook = vi.fn()
     const builds = vi.fn()
     provide(app, 'voice.speech', {
-      dependsOn: { llm: llm.registration, tts: optional(defineKey<string>('airi.tts')) },
+      dependsOn: {
+        llm: llm.registration,
+        tts: optional(defineKey<string>('airi.tts')),
+      },
       build: ({ on }) => {
         builds()
         on('stop', stopHook)
@@ -24,15 +30,30 @@ describe('dependency hook requeue', () => {
       },
     })
 
-    return { ...manual, app, llm, tts, stopHook, builds }
+    return {
+      ...manual,
+      app,
+      llm,
+      tts,
+      stopHook,
+      builds,
+    }
   }
 
   // Design test 8, for dependency hooks.
   it('merges the changes during a waiting requeue into one run with the latest snapshot', async () => {
     const runs: { attempt: number, previous: string | undefined, llm: UnitStatus, tts: UnitStatus | undefined, changes: string[] }[] = []
     const { app, llm, tts, advance, builds } = setup(({ attempt, previous, dependsOn, changes, decide }) => {
-      runs.push({ attempt, previous: previous?.kind, llm: dependsOn.llm.status, tts: dependsOn.tts?.status, changes: changes.map(change => change.key) })
-      return runs.length === 1 ? decide.requeue({ after: 100, reason: 'warming up' }) : decide.handled()
+      runs.push({
+        attempt,
+        previous: previous?.kind,
+        llm: dependsOn.llm.status,
+        tts: dependsOn.tts?.status,
+        changes: changes.map(change => change.key),
+      })
+      return runs.length === 1
+        ? decide.requeue({ after: 100, reason: 'warming up' })
+        : decide.handled()
     })
     await start(app)
     const buildCount = builds.mock.calls.length
@@ -56,8 +77,20 @@ describe('dependency hook requeue', () => {
     await drained(app)
 
     expect(runs).toEqual([
-      { attempt: 1, previous: undefined, llm: 'degraded', tts: 'ready', changes: ['llm'] },
-      { attempt: 2, previous: 'requeue', llm: 'unavailable', tts: 'unavailable', changes: ['llm', 'tts'] },
+      {
+        attempt: 1,
+        previous: undefined,
+        llm: 'degraded',
+        tts: 'ready',
+        changes: ['llm'],
+      },
+      {
+        attempt: 2,
+        previous: 'requeue',
+        llm: 'unavailable',
+        tts: 'unavailable',
+        changes: ['llm', 'tts'],
+      },
     ])
     expect(builds).toHaveBeenCalledTimes(buildCount)
   })
@@ -85,7 +118,9 @@ describe('dependency hook requeue', () => {
     const attempts: number[] = []
     const { app, llm, advance, pending } = setup(({ decide, attempt }) => {
       attempts.push(attempt)
-      return decide.requeue({ backoff: { kind: 'exponential', initial: 10, max: 40 } })
+      return decide.requeue({
+        backoff: { kind: 'exponential', initial: 10, max: 40 },
+      })
     })
     await start(app)
 
@@ -120,7 +155,11 @@ describe('dependency hook requeue', () => {
   it('applies the jitter through the injected random source, so the delays are deterministic', async () => {
     const manual = manualClock()
     const random = vi.fn(() => 0.5)
-    const app = createContainer({ logger: createNoopLogger(), clock: manual.clock, random })
+    const app = createContainer({
+      logger: createNoopLogger(),
+      clock: manual.clock,
+      random,
+    })
     const llm = provideWithStatus(app, 'airi.llm')
     const runs: number[] = []
     provide(app, 'voice.speech', {
@@ -128,7 +167,14 @@ describe('dependency hook requeue', () => {
       build: ({ on }) => {
         on('dependency-status-change', ({ decide }) => {
           runs.push(manual.clock.now())
-          return decide.requeue({ backoff: { kind: 'exponential', initial: 100, max: 1_000, jitter: 0.5 } })
+          return decide.requeue({
+            backoff: {
+              kind: 'exponential',
+              initial: 100,
+              max: 1_000,
+              jitter: 0.5,
+            },
+          })
         })
         return 'speech'
       },
@@ -152,12 +198,18 @@ describe('dependency hook requeue', () => {
   it('does not read the random source without jitter', async () => {
     const random = vi.fn(() => 0.5)
     const manual = manualClock()
-    const app = createContainer({ logger: createNoopLogger(), clock: manual.clock, random })
+    const app = createContainer({
+      logger: createNoopLogger(),
+      clock: manual.clock,
+      random,
+    })
     const llm = provideWithStatus(app, 'airi.llm')
     provide(app, 'voice.speech', {
       dependsOn: { llm: llm.registration },
       build: ({ on }) => {
-        on('dependency-status-change', ({ decide }) => decide.requeue({ backoff: { kind: 'exponential', initial: 10, max: 10 } }))
+        on('dependency-status-change', ({ decide }) => decide.requeue({
+          backoff: { kind: 'exponential', initial: 10, max: 10 },
+        }))
         return 'speech'
       },
     })
@@ -172,7 +224,11 @@ describe('dependency hook requeue', () => {
 
   it('uses the maxAttempts of the unit for a dependency hook requeue', async () => {
     const manual = manualClock()
-    const app = createContainer({ logger: createNoopLogger(), clock: manual.clock, maxAttempts: 10 })
+    const app = createContainer({
+      logger: createNoopLogger(),
+      clock: manual.clock,
+      maxAttempts: 10,
+    })
     const llm = provideWithStatus(app, 'airi.llm')
     const attempts: number[] = []
     provide(app, 'voice.speech', {

@@ -139,7 +139,9 @@ function createRuntime(options: ContainerOptions): Runtime {
  * A child container does not start when it is created, even under a started parent. It waits for `start(child)`.
  */
 export function createContainer(options: ContainerOptions = {}): Container {
-  const parent = options.parent === undefined ? undefined : nodeOf(options.parent)
+  const parent = options.parent === undefined
+    ? undefined
+    : nodeOf(options.parent)
   if (parent)
     assertActive(parent, 'create a child container')
 
@@ -155,7 +157,12 @@ export function createContainer(options: ContainerOptions = {}): Container {
     reactiveOwner = getActiveSub()
   }))
 
-  const api: Container = { logger, logging, owner, parent: parent?.api }
+  const api: Container = {
+    logger,
+    logging,
+    owner,
+    parent: parent?.api,
+  }
   const node: ContainerNode = {
     seq: runtime.nextSeq(),
     api,
@@ -239,7 +246,14 @@ async function runEffects(container: ContainerNode, frame: ContainerNode['frame'
     onTimeout: () => {
       // The container is always disposing, so the warning tells the most common cause.
       container.api.logger.warn(stopTimeoutWarning(`The effects of the container ${owner}`, timeoutMs!, 'disposal', { action: 'disposing', advice: 'A container effect has no signal. It must not await stop() or dispose() of its own container.' }))
-      recordTimeout(container, { key: '', instanceId: undefined, hook: 'stop', timeoutMs: timeoutMs!, attempt: 1, reason: `The effects of the container ${owner} did not settle within ${timeoutMs}ms.` })
+      recordTimeout(container, {
+        key: '',
+        instanceId: undefined,
+        hook: 'stop',
+        timeoutMs: timeoutMs!,
+        attempt: 1,
+        reason: `The effects of the container ${owner} did not settle within ${timeoutMs}ms.`,
+      })
     },
     onLateFailure: error => container.api.logger.warn(`An effect of the container ${owner} failed after injeca stopped waiting for it: ${messageOf(error)}`),
   })

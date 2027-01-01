@@ -25,16 +25,30 @@ function provideSpeech(app: Container, handler: StartHandler, options: { maxAtte
     },
   })
 
-  return { registration, builds, stopHook, instanceIds }
+  return {
+    registration,
+    builds,
+    stopHook,
+    instanceIds,
+  }
 }
 
 function setup(handler: StartHandler, options: { maxAttempts?: number, containerMaxAttempts?: number } = {}) {
   const manual = manualClock()
-  const app = createContainer({ logger: createNoopLogger(), clock: manual.clock, maxAttempts: options.containerMaxAttempts })
+  const app = createContainer({
+    logger: createNoopLogger(),
+    clock: manual.clock,
+    maxAttempts: options.containerMaxAttempts,
+  })
   const llm = provideWithStatus(app, 'airi.llm')
   const speech = provideSpeech(app, handler, { maxAttempts: options.maxAttempts })
 
-  return { ...manual, app, llm, ...speech }
+  return {
+    ...manual,
+    app,
+    llm,
+    ...speech,
+  }
 }
 
 /** The last phase record of `key`. */
@@ -53,10 +67,15 @@ describe('start requeue', () => {
     const attempts: number[] = []
     const ctx = setup(({ decide, attempt }) => {
       attempts.push(attempt)
-      return attempt < 3 ? decide.requeue({ after: 100, reason: 'port is busy' }) : undefined
+      return attempt < 3
+        ? decide.requeue({ after: 100, reason: 'port is busy' })
+        : undefined
     })
     const { records } = collectRecords(ctx.app)
-    provide(ctx.app, 'voice.ui', { dependsOn: { speech: 'voice.speech' }, build: () => 'ui' })
+    provide(ctx.app, 'voice.ui', {
+      dependsOn: { speech: 'voice.speech' },
+      build: () => 'ui',
+    })
     const started = start(ctx.app)
     await drained(ctx.app)
 
@@ -77,7 +96,16 @@ describe('start requeue', () => {
     expect(stateOf(ctx.app, 'voice.speech')).toMatchObject({ phase: 'running', status: 'ready', instanceId: ctx.instanceIds[0] })
     expect(stateOf(ctx.app, 'voice.ui').phase).toBe('running')
     const phases = records.filter((record): record is PhaseObserveRecord => record.type === 'phase' && record.key === 'voice.speech').map(record => record.to)
-    expect(phases).toEqual(['pending', 'building', 'starting', 'retrying', 'starting', 'retrying', 'starting', 'running'])
+    expect(phases).toEqual([
+      'pending',
+      'building',
+      'starting',
+      'retrying',
+      'starting',
+      'retrying',
+      'starting',
+      'running',
+    ])
   })
 
   // Design test 9, start hook part.
@@ -94,7 +122,12 @@ describe('start requeue', () => {
     await tick(ctx, ctx.app, 10)
     await rejection
     expect(ctx.stopHook).toHaveBeenCalledTimes(1)
-    expect(lastPhase(records, 'voice.speech')).toMatchObject({ from: 'stopping', to: 'failed', reason: 'device is busy', decision: 'requeue' })
+    expect(lastPhase(records, 'voice.speech')).toMatchObject({
+      from: 'stopping',
+      to: 'failed',
+      reason: 'device is busy',
+      decision: 'requeue',
+    })
     expect(ctx.pending()).toBe(0)
   })
 
@@ -103,7 +136,9 @@ describe('start requeue', () => {
     const attempts: number[] = []
     const ctx = setup(({ decide, attempt }) => {
       attempts.push(attempt)
-      return decide.requeue({ backoff: { kind: 'exponential', initial: 10, max: 40 } })
+      return decide.requeue({
+        backoff: { kind: 'exponential', initial: 10, max: 40 },
+      })
     })
     void start(ctx.app)
     await drained(ctx.app)
@@ -145,7 +180,10 @@ describe('start requeue', () => {
   it('merges the changes during the wait into one attempt, and the running unit then handles the latest snapshot', async () => {
     const statusRuns: string[][] = []
     const manual = manualClock()
-    const app = createContainer({ logger: createNoopLogger(), clock: manual.clock })
+    const app = createContainer({
+      logger: createNoopLogger(),
+      clock: manual.clock,
+    })
     const llm = provideWithStatus(app, 'airi.llm')
     const starts = vi.fn()
     provide(app, 'voice.speech', {
@@ -153,10 +191,14 @@ describe('start requeue', () => {
       build: ({ on }) => {
         on('start', ({ decide, attempt }) => {
           starts()
-          return attempt === 1 ? decide.requeue({ after: 100 }) : undefined
+          return attempt === 1
+            ? decide.requeue({ after: 100 })
+            : undefined
         })
         on('dependency-status-change', ({ dependsOn, decide }) => {
-          statusRuns.push([String(dependsOn.llm.status)])
+          statusRuns.push([
+            String(dependsOn.llm.status),
+          ])
           return decide.handled()
         })
         return 'speech'
@@ -173,13 +215,18 @@ describe('start requeue', () => {
 
     await tick(manual, app, 100)
     expect(starts).toHaveBeenCalledTimes(2)
-    expect(statusRuns).toEqual([['unavailable']])
+    expect(statusRuns).toEqual([
+      ['unavailable'],
+    ])
     expect(stateOf(app, 'voice.speech')).toMatchObject({ phase: 'running', status: 'unavailable' })
   })
 
   it('runs the start handler that requeued again, and not the handlers before it', async () => {
     const manual = manualClock()
-    const app = createContainer({ logger: createNoopLogger(), clock: manual.clock })
+    const app = createContainer({
+      logger: createNoopLogger(),
+      clock: manual.clock,
+    })
     const calls: string[] = []
     provide(app, 'airi.server', ({ on }) => {
       on('start', () => {
@@ -187,7 +234,9 @@ describe('start requeue', () => {
       })
       on('start', ({ decide, attempt }) => {
         calls.push(`connect ${attempt}`)
-        return attempt === 1 ? decide.requeue({ after: 5 }) : decide.handled()
+        return attempt === 1
+          ? decide.requeue({ after: 5 })
+          : decide.handled()
       })
       on('start', () => {
         calls.push('announce')
@@ -199,7 +248,12 @@ describe('start requeue', () => {
     await tick(manual, app, 5)
     await started
 
-    expect(calls).toEqual(['listen', 'connect 1', 'connect 2', 'announce'])
+    expect(calls).toEqual([
+      'listen',
+      'connect 1',
+      'connect 2',
+      'announce',
+    ])
   })
 })
 
@@ -215,15 +269,32 @@ describe('maxAttempts precedence', () => {
 
   it('uses the container value, then the unit value, then the decision value', async () => {
     const cases = [
-      { options: { containerMaxAttempts: 2 }, decision: undefined, expected: 2 },
-      { options: { containerMaxAttempts: 2, maxAttempts: 4 }, decision: undefined, expected: 4 },
-      { options: { containerMaxAttempts: 2, maxAttempts: 4 }, decision: 3, expected: 3 },
+      {
+        options: { containerMaxAttempts: 2 },
+        decision: undefined,
+        expected: 2,
+      },
+      {
+        options: { containerMaxAttempts: 2, maxAttempts: 4 },
+        decision: undefined,
+        expected: 4,
+      },
+      {
+        options: { containerMaxAttempts: 2, maxAttempts: 4 },
+        decision: 3,
+        expected: 3,
+      },
     ]
     for (const { options, decision, expected } of cases) {
       const attempts: number[] = []
       const ctx = setup(({ decide, attempt }) => {
         attempts.push(attempt)
-        return decide.requeue({ after: 10, ...(decision === undefined ? {} : { maxAttempts: decision }) })
+        return decide.requeue({
+          after: 10,
+          ...(decision === undefined
+            ? {}
+            : { maxAttempts: decision }),
+        })
       }, options)
       await runUntilSettled(ctx, attempts)
       expect(attempts).toHaveLength(expected)
@@ -232,7 +303,11 @@ describe('maxAttempts precedence', () => {
 
   it('uses the value of the nearest ancestor container', async () => {
     const manual = manualClock()
-    const root = createContainer({ logger: createNoopLogger(), clock: manual.clock, maxAttempts: 2 })
+    const root = createContainer({
+      logger: createNoopLogger(),
+      clock: manual.clock,
+      maxAttempts: 2,
+    })
     const child = createContainer({ parent: root })
     provideWithStatus(root, 'airi.llm')
     const attempts: number[] = []
@@ -250,16 +325,26 @@ describe('maxAttempts precedence', () => {
   })
 
   it('rejects a maxAttempts that is not a positive integer', () => {
-    const app = createContainer({ logger: createNoopLogger() })
-    expect(() => provide(app, 'airi.bad', { maxAttempts: 0, build: () => 1 })).toThrow(expect.objectContaining({ code: 'invalid-argument' }))
-    expect(() => createContainer({ logger: createNoopLogger(), maxAttempts: 1.5 })).toThrow(expect.objectContaining({ code: 'invalid-argument' }))
+    const app = createContainer({
+      logger: createNoopLogger(),
+    })
+    expect(() => provide(app, 'airi.bad', {
+      maxAttempts: 0,
+      build: () => 1,
+    })).toThrow(expect.objectContaining({ code: 'invalid-argument' }))
+    expect(() => createContainer({
+      logger: createNoopLogger(),
+      maxAttempts: 1.5,
+    })).toThrow(expect.objectContaining({ code: 'invalid-argument' }))
   })
 })
 
 describe('recovery from failed', () => {
   async function failSpeech() {
     let fail = true
-    const ctx = setup(({ decide }) => fail ? decide.requeue({ after: 10, maxAttempts: 1, reason: 'no device' }) : undefined)
+    const ctx = setup(({ decide }) => fail
+      ? decide.requeue({ after: 10, maxAttempts: 1, reason: 'no device' })
+      : undefined)
     await expect(start(ctx.app)).rejects.toThrow('no device')
     expect(stateOf(ctx.app, 'voice.speech').phase).toBe('failed')
     fail = false
@@ -276,7 +361,10 @@ describe('recovery from failed', () => {
 
   it('moves out of failed when the configuration is replaced', async () => {
     const ctx = await failSpeech()
-    await expect(ctx.registration.replace({ dependsOn: { llm: 'airi.llm' }, build: () => 'speech v2' })).resolves.toBe(true)
+    await expect(ctx.registration.replace({
+      dependsOn: { llm: 'airi.llm' },
+      build: () => 'speech v2',
+    })).resolves.toBe(true)
     await drained(ctx.app)
 
     expect(stateOf(ctx.app, 'voice.speech').phase).toBe('running')

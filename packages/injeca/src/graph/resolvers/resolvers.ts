@@ -42,7 +42,9 @@ export function candidatesOf(container: ContainerNode, keyName: string, consumer
 
 /** The unit that serves `registration` for a consumer in `container`. A per-container registration has one for each consumer container, or none yet. */
 export function unitFor(registration: UnitNode, container: ContainerNode): UnitNode | undefined {
-  return registration.instances === 'per-container' ? registration.signals.consumers().get(container) : registration
+  return registration.instances === 'per-container'
+    ? registration.signals.consumers().get(container)
+    : registration
 }
 
 /** A selected provider: the registration that a consumer sees, and the unit that serves it. */
@@ -67,7 +69,12 @@ export function selectProvider(container: ContainerNode, keyName: string, consum
   }
 
   const [nearest] = candidates
-  return nearest ? { registration: nearest, provider: unitFor(nearest, container) } : undefined
+  return nearest
+    ? {
+        registration: nearest,
+        provider: unitFor(nearest, container),
+      }
+    : undefined
 }
 
 /** Finds the unit for `keyName` that a consumer in `container` sees. A per-container registration without a unit for the container gives the registration. */
@@ -90,7 +97,9 @@ export function resolutionOf(unit: UnitNode, edge: DependencyEdge): Resolution {
 /** The instance of the edge, when it resolves. */
 export function resolvedInstance(unit: UnitNode, edge: DependencyEdge): InstanceNode | undefined {
   const resolution = resolutionOf(unit, edge)
-  return resolution.kind === 'resolved' ? resolution.instance : undefined
+  return resolution.kind === 'resolved'
+    ? resolution.instance
+    : undefined
 }
 
 /** Tells whether each required edge resolves to an available provider. A pending unit builds only then. */
@@ -125,7 +134,10 @@ export function epochOf(unit: UnitNode, pick: (edge: DependencyEdge) => Instance
     .filter(edge => !edge.optional)
     .map(edge => `${edge.name}=${pick(edge)?.id ?? ''}`)
 
-  return [String(unit.revision), ...ids].join('|')
+  return [
+    String(unit.revision),
+    ...ids,
+  ].join('|')
 }
 
 /**

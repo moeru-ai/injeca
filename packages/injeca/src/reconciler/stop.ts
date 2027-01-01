@@ -49,7 +49,11 @@ export function reconcileStopping(unit: UnitNode): void {
 /** The warning of a `stop` timeout of a unit. During a stop or a disposal of the container, it tells the most common cause. */
 function cleanupTimeoutWarning(unit: UnitNode, timeoutMs: number): string {
   const { container } = unit
-  const action = container.state === 'disposing' ? 'disposing' : container.signals.started() ? undefined : 'stopping'
+  const action = container.state === 'disposing'
+    ? 'disposing'
+    : container.signals.started()
+      ? undefined
+      : 'stopping'
   return stopTimeoutWarning(`The cleanups of '${unit.name}'`, timeoutMs, 'stop', action && { action, advice: 'It must pass its signal to stop() or dispose().' })
 }
 
@@ -147,7 +151,9 @@ function settleAfterStop(unit: UnitNode, errors: readonly unknown[]): void {
   // A new unit that did not reach its swap leaves. The old unit does not change.
   const { swap } = unit
   if (swap) {
-    const failure = intent.failure ?? (errors.length > 0 ? { error: errors[0] } : undefined)
+    const failure = intent.failure ?? (errors.length > 0
+      ? { error: errors[0] }
+      : undefined)
     unit.swap = undefined
     if (failure) {
       unit.failure = failure
@@ -155,7 +161,9 @@ function settleAfterStop(unit: UnitNode, errors: readonly unknown[]): void {
       swap.settle({ kind: 'failed', error: failure.error })
     }
     else {
-      swap.settle(unit.signals.active() ? { kind: 'cancelled' } : { kind: 'stopping' })
+      swap.settle(unit.signals.active()
+        ? { kind: 'cancelled' }
+        : { kind: 'stopping' })
     }
     unit.signals.present(false)
     unit.teardownErrors.push(...errors)

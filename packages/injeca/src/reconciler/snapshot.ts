@@ -52,7 +52,11 @@ export function isIdentityChange(change: DependencyChange): boolean {
 
 export function describeChanges(changes: readonly DependencyChange[]): string {
   return changes
-    .map(change => `${change.key}: ${change.from ? `${change.from.instanceId}/${change.from.status}` : '-'} -> ${change.to ? `${change.to.instanceId}/${change.to.status}` : '-'}`)
+    .map(change => `${change.key}: ${change.from
+      ? `${change.from.instanceId}/${change.from.status}`
+      : '-'} -> ${change.to
+      ? `${change.to.instanceId}/${change.to.status}`
+      : '-'}`)
     .join(', ')
 }
 
@@ -60,7 +64,9 @@ export function hookDependsOn(unit: UnitNode, snapshot: Snapshot): Readonly<Reco
   const dependsOn: Record<string, unknown> = {}
   for (const edge of unit.edges) {
     const entry = snapshot.get(edge.name)
-    dependsOn[edge.name] = entry ? Object.freeze({ ...entry.state, value: entry.instance.value }) : undefined
+    dependsOn[edge.name] = entry
+      ? Object.freeze({ ...entry.state, value: entry.instance.value })
+      : undefined
   }
 
   return Object.freeze(dependsOn)

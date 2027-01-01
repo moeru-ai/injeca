@@ -20,7 +20,11 @@ interface Tts {
 describe('call-site types', () => {
   it('infers the key type of provide by name from build', () => {
     const app = createContainer()
-    const llm = provide(app, 'airi.llm', { build: (): Llm => ({ chat: () => 'hi' }) })
+    const llm = provide(app, 'airi.llm', {
+      build: (): Llm => ({
+        chat: () => 'hi',
+      }),
+    })
     const shorthand = provide(app, 'airi.count', () => 1)
     const asyncShorthand = provide(app, 'airi.async', async () => 'value')
 
@@ -32,11 +36,17 @@ describe('call-site types', () => {
 
   it('infers each dependsOn value, and types an optional dependency as { value, status } | undefined', () => {
     const app = createContainer()
-    const llm = provide(app, 'airi.llm', (): Llm => ({ chat: () => 'hi' }))
+    const llm = provide(app, 'airi.llm', (): Llm => ({
+      chat: () => 'hi',
+    }))
     const ttsKey = defineKey<Tts>('airi.tts')
 
     provide(app, 'voice.speech', {
-      dependsOn: { llm, tts: optional(ttsKey), named: 'airi.named' },
+      dependsOn: {
+        llm,
+        tts: optional(ttsKey),
+        named: 'airi.named',
+      },
       build: ({ dependsOn, on, effect, signal, instanceId }) => {
         expectTypeOf(dependsOn.llm).toEqualTypeOf<Llm>()
         expectTypeOf(dependsOn.tts).toEqualTypeOf<OptionalValue<Tts> | undefined>()
@@ -62,29 +72,44 @@ describe('call-site types', () => {
   it('checks the build result against the type of a defineKey key', () => {
     const app = createContainer()
     const ttsKey = defineKey<Tts>('airi.tts')
-    const llm = provide(app, 'airi.llm', (): Llm => ({ chat: () => 'hi' }))
+    const llm = provide(app, 'airi.llm', (): Llm => ({
+      chat: () => 'hi',
+    }))
 
-    const tts = provide(app, ttsKey, () => ({ speak: () => {} }))
+    const tts = provide(app, ttsKey, () => ({
+      speak: () => {},
+    }))
     expectTypeOf(resolve(app, { tts })).resolves.toEqualTypeOf<{ tts: Tts }>()
 
     provide(app, ttsKey, {
       dependsOn: { llm },
-      build: ({ dependsOn }) => ({ speak: () => void dependsOn.llm.chat() }),
+      build: ({ dependsOn }) => ({
+        speak: () => void dependsOn.llm.chat(),
+      }),
     })
 
     // @ts-expect-error A wrong build result for a defineKey key is an error.
     provide(app, ttsKey, () => ({ speak: 'not a function' }))
+    const wrongBuild = {
+      dependsOn: { llm },
+      build: () => 42,
+    }
     // @ts-expect-error A wrong build result in the object form is an error.
-    provide(app, ttsKey, { dependsOn: { llm }, build: () => 42 })
+    provide(app, ttsKey, wrongBuild)
   })
 
   it('types the hook context of each hook', () => {
     const app = createContainer()
-    const llm = provide(app, 'airi.llm', (): Llm => ({ chat: () => 'hi' }))
+    const llm = provide(app, 'airi.llm', (): Llm => ({
+      chat: () => 'hi',
+    }))
     const ttsKey = defineKey<Tts>('airi.tts')
 
     provide(app, 'voice.speech', {
-      dependsOn: { llm, tts: optional(ttsKey) },
+      dependsOn: {
+        llm,
+        tts: optional(ttsKey),
+      },
       build: ({ on, setStatus }) => {
         expectTypeOf(setStatus).parameter(0).toEqualTypeOf<UnitStatus>()
 
@@ -112,7 +137,9 @@ describe('call-site types', () => {
           return decide.handled()
         })
         // Shorthand: a value that is not a decision type-checks and selects the default of the hook.
-        on('start', () => ({ address: () => '127.0.0.1' }))
+        on('start', () => ({
+          address: () => '127.0.0.1',
+        }))
         on('stop', async () => 8080)
 
         on('dependency-change', ({ decide, dependsOn, changes }) => {
@@ -122,7 +149,9 @@ describe('call-site types', () => {
           expectTypeOf(dependsOn.tts?.status).toEqualTypeOf<UnitStatus | undefined>()
           expectTypeOf(changes).toEqualTypeOf<readonly DependencyChange[]>()
           expectTypeOf(decide).toHaveProperty('rebuild')
-          return dependsOn.tts ? decide.handled() : decide.rebuild()
+          return dependsOn.tts
+            ? decide.handled()
+            : decide.rebuild()
         })
 
         on('dependency-status-change', ({ decide, dependsOn, attempt }) => {
@@ -166,7 +195,10 @@ describe('call-site types', () => {
     expectTypeOf<HandledDecision>().toExtend<Decision>()
 
     provide(app, 'voice.chat', {
-      dependsOn: { llm: firstAvailable(remote, local), fallback: optional(firstAvailable(remote, local)) },
+      dependsOn: {
+        llm: firstAvailable(remote, local),
+        fallback: optional(firstAvailable(remote, local)),
+      },
       build: ({ dependsOn }) => {
         expectTypeOf(dependsOn.llm).toEqualTypeOf<Llm | { chat: () => string, local: true }>()
         expectTypeOf(dependsOn.fallback).toEqualTypeOf<OptionalValue<Llm | { chat: () => string, local: true }> | undefined>()
@@ -183,13 +215,21 @@ describe('call-site types', () => {
   it('types where, replace, transactions, instances, and the step 3 readers', () => {
     const app = createContainer()
     const llmKey = defineKey<Llm>('airi.llm', { exclusive: true })
-    const llm = provide(app, llmKey, { metadata: { version: '1.0.0' }, build: () => ({ chat: () => 'hi' }) })
+    const llm = provide(app, llmKey, {
+      metadata: { version: '1.0.0' },
+      build: () => ({
+        chat: () => 'hi',
+      }),
+    })
 
     provide(app, 'voice.speech', {
-      dependsOn: { llm: where(llmKey, (provider) => {
-        expectTypeOf(provider).toEqualTypeOf<ProviderInfo>()
-        return provider.metadata.version === '1.0.0'
-      }), tts: optional(where(defineKey<Tts>('airi.tts'), () => true)) },
+      dependsOn: {
+        llm: where(llmKey, (provider) => {
+          expectTypeOf(provider).toEqualTypeOf<ProviderInfo>()
+          return provider.metadata.version === '1.0.0'
+        }),
+        tts: optional(where(defineKey<Tts>('airi.tts'), () => true)),
+      },
       build: ({ dependsOn }) => {
         expectTypeOf(dependsOn.llm).toEqualTypeOf<Llm>()
         expectTypeOf(dependsOn.tts).toEqualTypeOf<OptionalValue<Tts> | undefined>()
@@ -218,20 +258,37 @@ describe('call-site types', () => {
       },
     })
 
-    expectTypeOf(llm.replace(() => ({ chat: () => 'v2' }))).resolves.toEqualTypeOf<boolean>()
-    expectTypeOf(llm.replace({ dependsOn: { other: 'airi.other' }, build: ({ dependsOn }) => ({ chat: () => String(dependsOn.other) }) })).resolves.toEqualTypeOf<boolean>()
+    expectTypeOf(llm.replace(() => ({
+      chat: () => 'v2',
+    }))).resolves.toEqualTypeOf<boolean>()
+    expectTypeOf(llm.replace({
+      dependsOn: { other: 'airi.other' },
+      build: ({ dependsOn }) => ({
+        chat: () => String(dependsOn.other),
+      }),
+    })).resolves.toEqualTypeOf<boolean>()
     // @ts-expect-error A replacement must build the type of the key.
     void llm.replace(() => 42)
 
     const tx = transaction(app)
-    expectTypeOf(tx.provide(defineKey<Tts>('airi.tts'), () => ({ speak: () => {} }))).toEqualTypeOf<Registration<string, Tts, undefined>>()
+    expectTypeOf(tx.provide(defineKey<Tts>('airi.tts'), () => ({
+      speak: () => {},
+    }))).toEqualTypeOf<Registration<string, Tts, undefined>>()
     // @ts-expect-error A transaction provide checks the type of the key too.
     transaction(app).provide(defineKey<Tts>('airi.tts.other'), () => 1)
-    tx.replace(llm, () => ({ chat: () => 'v3' }))
+    tx.replace(llm, () => ({
+      chat: () => 'v3',
+    }))
     expectTypeOf(tx.commit()).resolves.toEqualTypeOf<void>()
     // A second commit rejects, so the check does not call it.
-    expectTypeOf(tx.commit).toBeCallableWith({ signal: timeout(app, 1_000) })
-    expectTypeOf(llm.replace(() => ({ chat: () => 'v4' }), { signal: withTimeout(undefined, 1_000, app) })).resolves.toEqualTypeOf<boolean>()
+    expectTypeOf(tx.commit).toBeCallableWith({
+      signal: timeout(app, 1_000),
+    })
+    expectTypeOf(llm.replace(() => ({
+      chat: () => 'v4',
+    }), {
+      signal: withTimeout(undefined, 1_000, app),
+    })).resolves.toEqualTypeOf<boolean>()
     // @ts-expect-error `timeoutMs` was removed. Pass a signal from `timeout(container, ms)`.
     void resolve(app, { llm }, { timeoutMs: 1_000 })
 
@@ -239,14 +296,26 @@ describe('call-site types', () => {
     expectTypeOf(listeners<(event: string) => void>(app, { id: 'airi.event' })).toEqualTypeOf<readonly ListenerEntry<(event: string) => void>[]>()
   })
   it('types the retry and timeout options', () => {
-    const app = createContainer({ maxAttempts: 5, timeouts: { start: 1_000, stop: 500 }, random: () => 0.5 })
+    const app = createContainer({
+      maxAttempts: 5,
+      timeouts: { start: 1_000, stop: 500 },
+      random: () => 0.5,
+    })
     provide(app, 'airi.device', {
       maxAttempts: 3,
       timeouts: { start: 2_000 },
       onTimeout: (context) => {
         expectTypeOf(context.timeoutMs).toEqualTypeOf<number>()
-        if (context.hook === 'start')
-          return context.decide.requeue({ backoff: { kind: 'exponential', initial: 100, max: 1_000, jitter: 0.2 } })
+        if (context.hook === 'start') {
+          return context.decide.requeue({
+            backoff: {
+              kind: 'exponential',
+              initial: 100,
+              max: 1_000,
+              jitter: 0.2,
+            },
+          })
+        }
         // @ts-expect-error A stop timeout cannot requeue.
         void context.decide.requeue
         return context.decide.handled()
@@ -254,8 +323,10 @@ describe('call-site types', () => {
       build: () => 'device',
     })
 
-    // @ts-expect-error A timeout is a number of milliseconds.
-    const wrong: PolicyOptions = { timeouts: { start: '1s' } }
+    const wrong: PolicyOptions = {
+      // @ts-expect-error A timeout is a number of milliseconds.
+      timeouts: { start: '1s' },
+    }
     void wrong
   })
 

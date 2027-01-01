@@ -13,7 +13,9 @@ function paths(node: unknown, prefix = ''): string[] {
     return [prefix]
   if (node === null || typeof node !== 'object')
     return []
-  return Object.entries(node).flatMap(([key, value]) => paths(value, prefix ? `${prefix}.${key}` : key))
+  return Object.entries(node).flatMap(([key, value]) => paths(value, prefix
+    ? `${prefix}.${key}`
+    : key))
 }
 
 /** The English that a locale may translate by `text()`: the same shape as content.yaml. */
@@ -26,23 +28,40 @@ async function englishContent(): Promise<unknown> {
       variants[variant.id] = {
         outcome: variant.outcome,
         summary: variant.summary,
-        steps: frames.map(frame => ({ caption: frame.caption, ...(frame.note ? { note: frame.note } : {}) })),
+        steps: frames.map(frame => ({
+          caption: frame.caption,
+          ...(frame.note
+            ? { note: frame.note }
+            : {}),
+        })),
       }
     }
     chapters[scenario.id] = {
       nav: scenario.nav,
       title: scenario.title,
       intro: scenario.intro,
-      ...(scenario.question ? { question: scenario.question } : {}),
-      ...(scenario.boxes ? { boxes: scenario.boxes.map(box => box.label) } : {}),
+      ...(scenario.question
+        ? { question: scenario.question }
+        : {}),
+      ...(scenario.boxes
+        ? {
+            boxes: scenario.boxes.map(box => box.label),
+          }
+        : {}),
       variants,
     }
   }
   return {
     chapters,
     features: FEATURES.map(feature => ({ title: feature.title, text: feature.text })),
-    cheat: { groups: CHEAT.map(group => group.title), cards: Object.fromEntries(CHEAT.flatMap(group => group.cards.map(card => [card.id, card.text]))) },
-    hero: { steps: STEPS.map(step => ({ title: step.title, text: step.text })), roles: Object.fromEntries(UNITS.map(unit => [unit.id, unit.role])) },
+    cheat: {
+      groups: CHEAT.map(group => group.title),
+      cards: Object.fromEntries(CHEAT.flatMap(group => group.cards.map(card => [card.id, card.text]))),
+    },
+    hero: {
+      steps: STEPS.map(step => ({ title: step.title, text: step.text })),
+      roles: Object.fromEntries(UNITS.map(unit => [unit.id, unit.role])),
+    },
   }
 }
 

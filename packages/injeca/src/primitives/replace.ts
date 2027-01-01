@@ -70,7 +70,14 @@ export function replaceAtOnce(registration: RegistrationNode, target: UnitNode, 
  * A newer `replace` or a withdrawal cancels the replacement.
  */
 export function replaceTemplate(registration: RegistrationNode, target: UnitNode, template: UnitNode): Promise<SwapOutcome> {
-  const definition: UnitDefinition = { edges: template.edges, build: template.build, metadata: template.metadata, instances: 'per-container', visibility: 'local', policy: template.policy }
+  const definition: UnitDefinition = {
+    edges: template.edges,
+    build: template.build,
+    metadata: template.metadata,
+    instances: 'per-container',
+    visibility: 'local',
+    policy: template.policy,
+  }
   const outcome = createDeferred<SwapOutcome>()
   const waiting = new Set<UnitNode>()
   const held = new Set<UnitNode>()
@@ -92,7 +99,10 @@ export function replaceTemplate(registration: RegistrationNode, target: UnitNode
 
     batch(() => {
       finish(result)
-      for (const successor of [...waiting, ...held]) {
+      for (const successor of [
+        ...waiting,
+        ...held,
+      ]) {
         successor.signals.present(false)
         successor.container.runtime.reconciler.markDirty(successor)
       }
@@ -163,7 +173,10 @@ function settleRegistration(registration: RegistrationNode): (unit: UnitNode, ou
  * A transaction passes `extra`, and it sets `registration.pending` at its publish.
  */
 export function replaceRunning(registration: RegistrationNode, target: UnitNode, definition: UnitDefinition, extra?: Pick<Parameters<typeof createUnit>[0], 'phase' | 'transaction'>): PendingSwap {
-  const pending = createSuccessor(target, definition, { onSettle: settleRegistration(registration), extra })
+  const pending = createSuccessor(target, definition, {
+    onSettle: settleRegistration(registration),
+    extra,
+  })
   if (!extra?.transaction) {
     cancelPending(registration)
     registration.pending = pending.unit
@@ -181,7 +194,9 @@ function replaceAbortError(name: string, reason: unknown, waiting: () => readonl
     return reason
 
   const explanations = waiting().map(explainUnit)
-  const details = explanations.length > 0 ? ` The replacement is not running:\n${describeExplanations(explanations)}` : ''
+  const details = explanations.length > 0
+    ? ` The replacement is not running:\n${describeExplanations(explanations)}`
+    : ''
   return new WaitTimeoutError(`replace('${name}') timed out before the swap.${details}`, { cause: reason })
 }
 
@@ -214,7 +229,9 @@ async function awaitOutcome(registration: RegistrationNode, target: UnitNode, pe
     if (registration.pending !== pending || rejection)
       return
 
-    rejection = { error: error() }
+    rejection = {
+      error: error(),
+    }
     batch(() => cancelPending(registration))
   }
   const removeAbort = onAbort(signal, reason => cancel(() => replaceAbortError(registration.name, reason, () => waitingUnits(target, pending))))
@@ -290,14 +307,18 @@ const registrations = new WeakMap<object, RegistrationNode>()
 
 /** The registration behind a result of `provide`, or `undefined` for any other value. */
 export function registrationOf(key: unknown): RegistrationNode | undefined {
-  return typeof key === 'object' && key !== null ? registrations.get(key) : undefined
+  return typeof key === 'object' && key !== null
+    ? registrations.get(key)
+    : undefined
 }
 
 /** Creates the public result of `provide`: the typed key with `withdraw()` and `replace()`. A transaction passes its own `withdraw`. */
 export function registrationApi(registration: RegistrationNode, overrides: { readonly withdraw?: (options?: WithdrawOptions) => Promise<boolean> } = {}): Registration<string, unknown, undefined> {
   const api: Registration<string, unknown, undefined> = Object.freeze({
     key: registration.name,
-    ...(registration.exclusive ? { exclusive: true } : {}),
+    ...(registration.exclusive
+      ? { exclusive: true }
+      : {}),
     withdraw: overrides.withdraw ?? ((options?: WithdrawOptions) => withdrawRegistration(registration, options)),
     replace: ((option: unknown, options?: unknown) => replace(registration, option, options)) as Registration<string, unknown, undefined>['replace'],
   })

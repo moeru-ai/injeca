@@ -31,7 +31,9 @@ export function reconcileRetrying(unit: UnitNode): void {
   }
   if (unit.signals.targetLost()) {
     cancelRequeueWait(instance)
-    enterStopping(unit, { reason: lostReason(unit) })
+    enterStopping(unit, {
+      reason: lostReason(unit),
+    })
     return
   }
   if (instance.requeueWait)
