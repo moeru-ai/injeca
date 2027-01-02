@@ -13,24 +13,24 @@
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "^6.0.2",
-    "@fontsource/maple-mono": "^6.0.3",
+    "@fontsource/maple-mono": "^6.0.4",
     "@fontsource/varela-round": "^6.0.2",
     "@proj-airi/font-lxgw-975yuan": "^0.17.0",
     "animejs": "^5.1.0",
     "error-stack-parser": "^2.1.4",
     "injeca": "workspace:^",
     "nanoid": "^6.0.2",
-    "reka-ui": "^2.13.2",
+    "reka-ui": "^2.13.3",
     "three": "^0.188.0",
-    "vue": "^3.5.48",
-    "vue-i18n": "^11.7.3"
+    "vue": "^3.5.49",
+    "vue-i18n": "^11.7.4"
   },
   "devDependencies": {
     "@iconify-json/devicon": "^1.2.97",
     "@iconify-json/mingcute": "^1.2.10",
-    "@intlify/unplugin-vue-i18n": "^11.3.0",
+    "@intlify/unplugin-vue-i18n": "^11.3.1",
     "@pierre/highlights": "^0.7.0",
-    "@proj-airi/chromatic": "^2.0.1",
+    "@proj-airi/chromatic": "^2.0.2",
     "@types/node": "^26.6.12",
     "@types/three": "^0.188.0",
     "@vitejs/plugin-vue": "^6.1.2",
@@ -38,6 +38,6 @@
     "typescript": "^6.0.3",
     "unplugin-yaml": "^4.3.1",
     "vite": "^8.4.6",
-    "vue-tsc": "^3.4.5"
+    "vue-tsc": "^3.4.6"
   }
 }

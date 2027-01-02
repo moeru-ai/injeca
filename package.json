@@ -17,9 +17,9 @@
   },
   "devDependencies": {
     "@antfu/eslint-config": "^10.0.0",
-    "@moeru/eslint-config": "^0.1.0-beta.21",
-    "@moeru/std": "^0.1.0-beta.21",
-    "@moeru/tsconfig": "^0.1.0-beta.21",
+    "@moeru/eslint-config": "^0.1.0-beta.22",
+    "@moeru/std": "^0.1.0-beta.22",
+    "@moeru/tsconfig": "^0.1.0-beta.22",
     "@types/node": "^26.6.12",
     "bumpp": "^12.3.0",
     "doctoc": "^2.5.0",
